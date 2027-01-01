@@ -114,8 +114,11 @@
   .sheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .btn.danger { border: 0; color: #b91c1c; background: none; }
   /* ---- iTunes candidates (Spotify link) ---- */
-  .candidates { margin-top: 14px; }
-  .candidates-note { font-size: 13px; color: #525252; line-height: 1.6; margin: 0 0 4px; }
+  .candidates {
+    margin-top: 16px; border: 2px solid #111111; border-radius: 12px;
+    padding: 12px; background: #eef2f7;
+  }
+  .candidates-note { font-size: 13.5px; font-weight: 600; color: #111111; line-height: 1.6; margin: 0 0 4px; }
   .candidate {
     display: block; width: 100%; text-align: left; background: #ffffff; color: #111111;
     border: 1px solid #d4d4d4; border-radius: 10px; padding: 10px 12px; margin-top: 8px;
@@ -139,7 +142,7 @@
 <main class="wrap">
   <div class="toolbar">
     <div class="toolbar-top">
-      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。Spotifyリンクでは、iTunes検索の候補からアーティスト名・リリース日を補完できます。内容はこのブラウザ内に保存されます。</p>
+      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。Spotifyリンクでは、iTunes検索でアーティスト名・リリース日を補完します（タイトル完全一致の候補は自動入力され、複数ある場合は候補から選び直せます）。内容はこのブラウザ内に保存されます。</p>
       <div class="actions">
         <button type="button" class="btn primary" id="btn-png">画像をダウンロード</button>
         <button type="button" class="btn" id="btn-linked-html">リンク付きHTMLを出力</button>
@@ -176,8 +179,9 @@
    No server, no build step, no external files. State is kept in
    localStorage; initial jacket URLs are baked in, newly added songs get
    theirs from Spotify / YouTube oEmbed. For Spotify links, artist /
-   release date are complemented from iTunes Search candidates the user
-   picks in the editor dialog. */
+   release date are complemented from iTunes Search: an exact-title
+   candidate is filled in automatically, otherwise the user picks
+   from the candidate list in the editor dialog. */
 
 var DEFAULT_TITLE = "My Best K-POPs of 2026";
 var GREY = "#C9D2DB";
@@ -688,12 +692,14 @@ function startTitleEdit() {
 "use strict";
 /* ---- Metadata fetching ----
    Spotify oEmbed returns the title and jacket only, so the title is
-   then searched on the iTunes Search API
-   and the user picks a candidate in the editor dialog to fill in the
-   artist and release date — never auto-confirmed, because a same-title
-   song or a different version could be picked up. YouTube oEmbed returns
-   the video title, channel name and thumbnail; no release date (an
-   upload date is never used) and no iTunes complement. */
+   then searched on the iTunes Search API to fill in the artist and
+   release date. An exact-title candidate is filled in automatically
+   (see chooseItunesAutoFill); when several exact-title combinations
+   exist the candidate list is also shown so the user can pick another
+   one, and when there is no exact match the list is shown without
+   filling anything in. YouTube oEmbed returns the video title,
+   channel name and thumbnail; no release date (an upload date is
+   never used) and no iTunes complement. */
 
 function parseUserUrl(raw) {
   var trimmed = String(raw || "").trim();
@@ -737,17 +743,48 @@ function youtubeId(url) {
 }
 
 /* ---- iTunes Search complement (Spotify link) ----
-   Searches the oEmbed title on the iTunes Search API (no auth needed,
-   CORS-enabled). The result is only ever shown as candidates for the
-   user to pick from: a title search can hit a same-title song or a
-   different version, so nothing is filled in automatically, even when
-   a single exact-title candidate comes back. Only the picked
-   candidate's artistName and releaseDate (date part only) are used;
-   the title and jacket stay Spotify's. */
+   Searches the title on the iTunes Search API (no auth needed,
+   CORS-enabled; JSONP fallback below). Only a candidate's artistName
+   and releaseDate (date part only) are ever used; the title and
+   jacket stay Spotify's. Auto-fill rule (chooseItunesAutoFill):
+   exact-title candidates whose artist + release-date combination is
+   a single kind are filled in automatically; if several exact-title
+   combinations exist but iTunes' own top result is an exact-title
+   match, that top candidate is filled in and the list is shown as
+   well so it can be corrected; otherwise nothing is filled in and
+   the candidate list is shown for the user to pick from. */
 function normalizeTitleForMatch(text) {
   return String(text || "").toLowerCase()
     .replace(/[\s　]+/g, "")
     .replace(/[!"#$%&'()*+,\-.\/:;<=>?@\[\\\]^_`{|}~、。・「」『』（）【】]/g, "");
+}
+
+/* Exact-title key: case and whitespace runs are ignored, punctuation
+   is not — "RUDE!" must not count "Rude" as an exact match. */
+function exactTitleKey(text) {
+  return String(text || "").trim().replace(/[\s　]+/g, " ").toLowerCase();
+}
+
+function chooseItunesAutoFill(title, candidates) {
+  var wanted = exactTitleKey(title);
+  var exact = candidates.filter(function (c) {
+    return exactTitleKey(c.title) === wanted;
+  });
+  if (!exact.length) return null;
+  var combos = {};
+  exact.forEach(function (c) {
+    combos[c.artist.toLowerCase() + "|" + c.releaseDate] = true;
+  });
+  if (Object.keys(combos).length === 1) {
+    return { candidate: exact[0], unique: true };
+  }
+  var top = candidates.slice().sort(function (a, b) {
+    return a.index - b.index;
+  })[0];
+  if (top && exactTitleKey(top.title) === wanted) {
+    return { candidate: top, unique: false };
+  }
+  return null;
 }
 
 function formatItunesReleaseDate(text) {
@@ -830,7 +867,8 @@ function itunesCandidatesFrom(data, title, offset) {
   results.forEach(function (r, index) {
     if (!r || !r.trackName || !r.artistName) return;
     var got = normalizeTitleForMatch(r.trackName);
-    var score = got === wanted ? 2
+    var score = exactTitleKey(r.trackName) === exactTitleKey(title) ? 3
+      : got === wanted ? 2
       : (got && wanted && (got.indexOf(wanted) !== -1 || wanted.indexOf(got) !== -1)) ? 1 : 0;
     candidates.push({
       title: String(r.trackName), artist: String(r.artistName),
@@ -843,7 +881,8 @@ function itunesCandidatesFrom(data, title, offset) {
 }
 
 /* Resolves {status: "ok"|"empty"|"error", candidates: [{title, artist,
-   releaseDate, album}], errorDetail}; never rejects — a failed search
+   releaseDate, album}], autoFill: {candidate, unique}|null,
+   errorDetail}; never rejects — a failed search
    is reported in the dialog and the fields stay blank for hand entry.
    Storefronts differ in what they carry, so an empty default-store
    result is retried against the JP store, then with parenthetical
@@ -869,6 +908,8 @@ function searchItunesCandidates(title) {
         seen[key] = true;
         return true;
       });
+      /* Decide auto-fill on the full list, before capping it. */
+      var autoFill = chooseItunesAutoFill(title, candidates);
       /* Exact-title candidates first; iTunes' own order within a group. */
       candidates.sort(function (a, b) {
         return b.score - a.score || a.index - b.index;
@@ -876,10 +917,21 @@ function searchItunesCandidates(title) {
       candidates = candidates.slice(0, 12).map(function (c) {
         return { title: c.title, artist: c.artist, releaseDate: c.releaseDate, album: c.album };
       });
-      if (candidates.length) return { status: "ok", candidates: candidates };
-      if (sawResponse) return { status: "empty", candidates: [] };
+      if (autoFill) {
+        autoFill = {
+          unique: autoFill.unique,
+          candidate: {
+            title: autoFill.candidate.title, artist: autoFill.candidate.artist,
+            releaseDate: autoFill.candidate.releaseDate, album: autoFill.candidate.album
+          }
+        };
+      }
+      if (candidates.length) {
+        return { status: "ok", candidates: candidates, autoFill: autoFill };
+      }
+      if (sawResponse) return { status: "empty", candidates: [], autoFill: null };
       return {
-        status: "error", candidates: [],
+        status: "error", candidates: [], autoFill: null,
         errorDetail: lastError ? lastError.message : "原因不明のエラー"
       };
     }
@@ -898,10 +950,56 @@ function searchItunesCandidates(title) {
   return run(0);
 }
 
+/* Build the editor result from an iTunes search outcome. The note
+   always names iTunes as the complement source (or the reason the
+   search came back empty / failed) — never blames Spotify's oEmbed,
+   which only ever supplies the title and jacket. */
+function metaFromItunes(title, imageUrl, itunes, leadNote) {
+  var artist = "", releaseDate = "", note;
+  if (itunes.status === "ok" && itunes.autoFill) {
+    var cand = itunes.autoFill.candidate;
+    artist = cand.artist;
+    releaseDate = cand.releaseDate;
+    note = leadNote +
+      "アーティスト名「" + cand.artist + "」とリリース日「" +
+      (cand.releaseDate || "（なし）") + "」をiTunes検索の" +
+      (itunes.autoFill.unique
+        ? "タイトル完全一致候補から自動入力しました（補完元：iTunes）。"
+        : "先頭のタイトル完全一致候補から自動入力しました（補完元：iTunes）。" +
+          "完全一致の候補が複数あるため、違う場合は下の候補一覧から選び直してください。") +
+      "リリース日はiTunesの発売日で、Spotifyとずれる場合があります。";
+  } else if (itunes.status === "ok") {
+    note = leadNote +
+      "アーティスト名・リリース日は、タイトルが完全一致する候補が1種類に定まらなかったため自動入力していません。" +
+      "下のiTunes検索の候補一覧から当てはまるものを選んでください" +
+      "（同名曲・版違いに注意してください。候補にない場合は下の欄に手入力して「保存」を押してください）。";
+  } else if (itunes.status === "empty") {
+    note = leadNote +
+      "iTunes検索で「" + title + "」の候補が見つからなかったため、アーティスト名・リリース日は空欄です。" +
+      "下の欄に手入力して「保存」を押してください。";
+  } else {
+    note = leadNote +
+      "iTunes検索に失敗したため、アーティスト名・リリース日は空欄です。原因：" +
+      (itunes.errorDetail || "不明") + "。" +
+      "もう一度検索するか、下の欄に手入力して「保存」を押してください。";
+  }
+  var missing = [];
+  if (!artist) missing.push("アーティスト名");
+  if (!releaseDate) missing.push("リリース日");
+  return {
+    title: title, artist: artist, releaseDate: releaseDate,
+    imageUrl: imageUrl, missing: missing, missingNote: note,
+    itunes: itunes
+  };
+}
+
 /* Resolves {title, artist, releaseDate, imageUrl, missing:[labels]} or
    rejects with an Error whose message is shown to the user. The Spotify
-   path also carries itunes: {status, candidates}. */
-function fetchTrackMeta(rawUrl) {
+   path also carries itunes: {status, candidates, autoFill}. knownTitle
+   is the title already entered for this same link (existing slot
+   re-fetch): if Spotify itself cannot be reached, the iTunes search
+   still runs on that title. */
+function fetchTrackMeta(rawUrl, knownTitle) {
   var url;
   try { url = parseUserUrl(rawUrl); } catch (e) { return Promise.reject(e); }
   var host = url.hostname.toLowerCase();
@@ -922,36 +1020,30 @@ function fetchTrackMeta(rawUrl) {
     return fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url))
       .then(function (data) {
         if (!data || !data.title) throw new Error("Spotifyから曲情報を読み取れませんでした。");
-        /* Title and jacket are Spotify's; artist / release date come
-           from an iTunes candidate the user picks (see editor). */
+        /* Title and jacket are Spotify's; artist / release date are
+           complemented from iTunes (auto-filled on an exact-title
+           match, otherwise picked from the candidate list). */
         return searchItunesCandidates(data.title).then(function (itunes) {
-          var note;
-          if (itunes.status === "ok") {
-            note = "タイトルとジャケットをSpotifyから入力しました。" +
-              "アーティスト名・リリース日は、下のiTunes検索の候補から当てはまるものを選んでください" +
-              "（同名曲・版違いに注意してください。候補にない場合は下の欄に手入力して「保存」を押してください）。";
-          } else if (itunes.status === "empty") {
-            note = "タイトルとジャケットをSpotifyから入力しました。" +
-              "iTunes検索で「" + data.title + "」の候補が見つからなかったため、アーティスト名・リリース日は空欄です。" +
-              "下の欄に手入力して「保存」を押してください。";
-          } else {
-            note = "タイトルとジャケットをSpotifyから入力しました。" +
-              "iTunes検索に失敗したため、アーティスト名・リリース日は空欄です。原因：" +
-              (itunes.errorDetail || "不明") + "。" +
-              "もう一度「取得して入力」を押すか、下の欄に手入力して「保存」を押してください。";
-          }
-          return {
-            title: data.title, artist: "", releaseDate: "",
-            imageUrl: upgradeSpotifyImage(data.thumbnail_url || ""),
-            missing: ["アーティスト名", "リリース日"],
-            missingNote: note,
-            itunes: itunes
-          };
+          return metaFromItunes(
+            data.title, upgradeSpotifyImage(data.thumbnail_url || ""), itunes,
+            "タイトルとジャケットをSpotifyから入力しました。");
         });
       })
       .catch(function (e) {
+        /* Existing slot re-fetch: the title is already known, so run
+           the iTunes complement on it even when Spotify is unreachable
+           instead of leaving artist / release date blank. */
+        var title = String(knownTitle || "").trim();
+        if (title) {
+          return searchItunesCandidates(title).then(function (itunes) {
+            return metaFromItunes(title, "", itunes,
+              "Spotifyから情報を取得できませんでしたが、既存のタイトル「" + title +
+              "」でiTunes検索しました。タイトルとジャケットは既存のものを残しています。");
+          });
+        }
         if (e && /読み取れません/.test(e.message)) throw e;
-        throw new Error("Spotifyから情報を取得できませんでした。リンクが正しいか、通信環境を確認してください。");
+        throw new Error("Spotifyから情報を取得できませんでした。タイトルが分からないためiTunes検索も実行できません。" +
+          "リンクが正しいか、通信環境を確認してください。");
       });
   }
 
@@ -1134,6 +1226,7 @@ function openEditor(slotIndex) {
         '<input id="ed-title" type="text" placeholder="Title"></div>' +
         '<div class="field"><label for="ed-artist">アーティスト名</label>' +
         '<input id="ed-artist" type="text" placeholder="Artist"></div>' +
+        '<button type="button" class="btn" id="ed-itunes">タイトルでiTunes検索（アーティスト名・リリース日を補完）</button>' +
         '<button type="button" class="btn" id="ed-save">保存</button>' +
         (existing ? '<button type="button" class="btn danger" id="ed-clear">この枠を空に戻す</button>' : "") +
       "</div>";
@@ -1161,8 +1254,10 @@ function openEditor(slotIndex) {
 
     /* iTunes candidates: picking one fills in only the artist and the
        release date (the complement source is iTunes, not Spotify);
-       the Spotify title and jacket are left as they are. */
-    function renderCandidates(candidates) {
+       the Spotify title and jacket are left as they are. The list sits
+       in a bordered box directly under the message and is scrolled
+       into view so it cannot be overlooked in the sheet. */
+    function renderCandidates(candidates, selected) {
       candidatesBox.innerHTML = "";
       if (!candidates || !candidates.length) return;
       var wrap = document.createElement("div");
@@ -1171,15 +1266,18 @@ function openEditor(slotIndex) {
       wrap.setAttribute("aria-label", "iTunes検索の候補");
       var note = document.createElement("p");
       note.className = "candidates-note";
-      note.textContent = "iTunes検索の候補（補完元：iTunes）— 選ぶとアーティスト名とリリース日だけが入力されます。" +
+      note.textContent = "iTunes検索の候補一覧（補完元：iTunes）— 当てはまるものを選んでください。" +
+        "選ぶとアーティスト名とリリース日だけが入力されます。" +
         "リリース日はiTunesの発売日で、Spotifyとずれる場合があります。";
       wrap.appendChild(note);
       var buttons = [];
       candidates.forEach(function (cand) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "candidate";
-        btn.setAttribute("aria-pressed", "false");
+        var isSelected = !!(selected && selected.artist === cand.artist &&
+          selected.releaseDate === cand.releaseDate && selected.title === cand.title);
+        btn.className = "candidate" + (isSelected ? " selected" : "");
+        btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
         var title = document.createElement("span");
         title.className = "c-title";
         title.textContent = cand.title;
@@ -1219,6 +1317,71 @@ function openEditor(slotIndex) {
         wrap.appendChild(btn);
       });
       candidatesBox.appendChild(wrap);
+      setTimeout(function () {
+        wrap.scrollIntoView({ block: "nearest" });
+      }, 50);
+    }
+
+    /* Apply an iTunes search outcome for a known title (existing-slot
+       re-fetch / manual title search): auto-fill on an exact-title
+       match, otherwise show the candidate list; empty / failed
+       searches report that and the reason. */
+    function applyItunesOutcome(itunes, title, leadNote) {
+      var meta = metaFromItunes(title, "", itunes, leadNote);
+      if (itunes.autoFill) {
+        var cur = state.slots[String(slotIndex)] || {};
+        state.slots[String(slotIndex)] = {
+          title: cur.title || titleInput.value.trim() || title,
+          artist: meta.artist,
+          releaseDate: meta.releaseDate,
+          sourceUrl: cur.sourceUrl || urlInput.value.trim(),
+          imageUrl: cur.imageUrl || ""
+        };
+        saveState();
+        render();
+        artistInput.value = meta.artist;
+        releaseInput.value = meta.releaseDate;
+      }
+      if (itunes.candidates.length && !(itunes.autoFill && itunes.autoFill.unique)) {
+        renderCandidates(itunes.candidates,
+          itunes.autoFill ? itunes.autoFill.candidate : null);
+      } else {
+        candidatesBox.innerHTML = "";
+      }
+      var noteText = meta.missingNote;
+      if (!itunes.autoFill && (artistInput.value.trim() || releaseInput.value.trim())) {
+        noteText += "既存のアーティスト名・リリース日はそのまま残しています。";
+      }
+      showMsg(itunes.status === "error" ? "error" : "info", noteText);
+    }
+
+    function runItunesSearch(title, leadNote, btn) {
+      showMsg("info", "iTunes検索中…（タイトル「" + title + "」）");
+      if (btn) { btn.disabled = true; }
+      return searchItunesCandidates(title).then(function (itunes) {
+        applyItunesOutcome(itunes, title, leadNote);
+      }).then(function () {
+        if (btn) { btn.disabled = false; }
+      });
+    }
+
+    sheet.querySelector("#ed-itunes").addEventListener("click", function () {
+      var title = titleInput.value.trim();
+      if (!title) {
+        showMsg("error", "iTunes検索にはタイトルが必要です。先にリンクから取得するか、楽曲タイトルを入力してください。");
+        titleInput.focus();
+        return;
+      }
+      runItunesSearch(title, "", this);
+    });
+
+    /* Existing Spotify slot whose artist / release date are still
+       blank: run the iTunes complement on the known title as soon as
+       the editor opens, instead of waiting for a re-fetch. */
+    if (existing && existing.title && (!existing.artist || !existing.releaseDate) &&
+        /(?:open|play)\.spotify\.com/.test(existing.sourceUrl || "")) {
+      runItunesSearch(existing.title,
+        "既存のタイトル「" + existing.title + "」でiTunes検索しました。", null);
     }
 
     sheet.querySelector("#ed-form").addEventListener("submit", function (e) {
@@ -1232,7 +1395,12 @@ function openEditor(slotIndex) {
       candidatesBox.innerHTML = "";
       fetchBtn.disabled = true;
       fetchBtn.textContent = "取得中…";
-      fetchTrackMeta(raw).then(function (meta) {
+      /* Re-fetching an existing slot: pass the known title so the
+         iTunes complement still runs if Spotify is unreachable. */
+      var curSlot = state.slots[String(slotIndex)] || null;
+      var knownTitle = (curSlot && curSlot.sourceUrl === raw)
+        ? (titleInput.value.trim() || curSlot.title || "") : "";
+      fetchTrackMeta(raw, knownTitle).then(function (meta) {
         /* Re-fetching the same link must not erase what is already
            entered: fields the fetch could not supply (e.g. artist /
            release date before an iTunes candidate is picked, or when
@@ -1252,16 +1420,26 @@ function openEditor(slotIndex) {
         titleInput.value = meta.title;
         artistInput.value = artist;
         releaseInput.value = releaseDate;
-        if (meta.itunes && meta.itunes.candidates.length) {
-          renderCandidates(meta.itunes.candidates);
+        /* Candidate list: shown whenever the choice is not settled
+           by a unique exact-title match (including the top-hit
+           auto-fill, so it can be corrected). */
+        if (meta.itunes && meta.itunes.candidates.length &&
+            !(meta.itunes.autoFill && meta.itunes.autoFill.unique)) {
+          renderCandidates(meta.itunes.candidates,
+            meta.itunes.autoFill ? meta.itunes.autoFill.candidate : null);
         }
-        if (meta.missing.length) {
-          var noteText = meta.missingNote || ("入力しました。" + meta.missing.join("・") +
-            "は取得できなかったため空欄です。必要なら下の欄に手入力して「保存」を押してください。");
+        if (meta.missingNote) {
+          /* Keep the dialog open so the auto-fill source (iTunes),
+             the candidate list, or the empty / failure reason is
+             actually seen instead of closing on blank fields. */
+          var noteText = meta.missingNote;
           if (sameSource && (artist || releaseDate) && !meta.artist && !meta.releaseDate) {
             noteText += "既存のアーティスト名・リリース日はそのまま残しています。";
           }
-          showMsg("info", noteText);
+          showMsg(meta.itunes && meta.itunes.status === "error" ? "error" : "info", noteText);
+        } else if (meta.missing.length) {
+          showMsg("info", "入力しました。" + meta.missing.join("・") +
+            "は取得できなかったため空欄です。必要なら下の欄に手入力して「保存」を押してください。");
         } else {
           closeModal();
         }
