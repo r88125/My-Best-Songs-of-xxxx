@@ -603,7 +603,7 @@ function render() {
     el.className = "slot";
     el.setAttribute("aria-label", slot.filled
       ? "No. " + (slot.slot + 1) + (slot.title || "タイトル未入力") + " を編集"
-      : "No."(slot.slot + 1) + "に曲を追加");
+      : "No. "(slot.slot + 1) + "に曲を追加");
 
     var jacket = document.createElement("span");
     jacket.className = "jacket";
@@ -1213,8 +1213,8 @@ function sheetHead(sheet, heading) {
 
 function openEditor(slotIndex) {
   var existing = state.slots[String(slotIndex)] || null;
-  openSheet((slotIndex + 1) + "枠目の編集", function (sheet) {
-    sheetHead(sheet, (slotIndex + 1) + "枠目");
+  openSheet("No. "+(slotIndex + 1) + "の編集", function (sheet) {
+    sheetHead(sheet, "No. "+(slotIndex + 1) );
     sheet.innerHTML +=
       '<form id="ed-form">' +
         '<div class="field"><label for="ed-url">Spotify/YouTube Music URL</label>' +
