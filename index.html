@@ -144,7 +144,7 @@
     <div class="toolbar-top">
       <p class="lead">変更したい枠をタップして、Spotify／YouTube Musicの楽曲URLを貼り付けてください。
        <br>Spotify URL入力時、iTunesで取得されたアーティスト名・リリース日が入力されます。
-       （タイトル完全一致の候補は自動入力・複数ある場合は候補から選択・手動入力可）
+       <br>（タイトル完全一致の候補は自動入力・複数ある場合は候補から選択・手動入力可）
        <br>入力内容はブラウザ内に保存されます。</p>
       <div class="actions">
         <button type="button" class="btn primary" id="btn-png">画像をダウンロード</button>
@@ -602,8 +602,8 @@ function render() {
     el.type = "button";
     el.className = "slot";
     el.setAttribute("aria-label", slot.filled
-      ? (slot.slot + 1) + "枠目 " + (slot.title || "タイトル未入力") + " を編集"
-      : (slot.slot + 1) + "枠目に曲を追加");
+      ? "No. " + (slot.slot + 1) + (slot.title || "タイトル未入力") + " を編集"
+      : "No."(slot.slot + 1) + "に曲を追加");
 
     var jacket = document.createElement("span");
     jacket.className = "jacket";
