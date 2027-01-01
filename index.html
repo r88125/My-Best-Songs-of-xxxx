@@ -113,6 +113,19 @@
   .sheet .btn { width: 100%; margin-top: 14px; padding: 12px 16px; }
   .sheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .btn.danger { border: 0; color: #b91c1c; background: none; }
+  /* ---- iTunes candidates (Spotify link) ---- */
+  .candidates { margin-top: 14px; }
+  .candidates-note { font-size: 13px; color: #525252; line-height: 1.6; margin: 0 0 4px; }
+  .candidate {
+    display: block; width: 100%; text-align: left; background: #ffffff; color: #111111;
+    border: 1px solid #d4d4d4; border-radius: 10px; padding: 10px 12px; margin-top: 8px;
+    min-height: 44px;
+  }
+  .candidate:hover, .candidate:focus-visible { border-color: #111111; }
+  .candidate.selected { border-color: #111111; background: #f5f5f5; }
+  .candidate .c-title { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .candidate .c-meta { display: block; font-size: 13px; color: #404040; margin-top: 2px; overflow-wrap: anywhere; }
+  .candidate .c-album { display: block; font-size: 12.5px; color: #737373; margin-top: 2px; overflow-wrap: anywhere; }
   .notice { margin-top: 12px; border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.6; }
   .notice.error { background: #fef2f2; color: #b91c1c; }
   .notice.info { background: #f5f5f5; color: #404040; }
@@ -126,7 +139,7 @@
 <main class="wrap">
   <div class="toolbar">
     <div class="toolbar-top">
-      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。内容はこのブラウザ内に保存されます。</p>
+      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。Spotifyリンクでは、iTunes検索の候補からアーティスト名・リリース日を補完できます。内容はこのブラウザ内に保存されます。</p>
       <div class="actions">
         <button type="button" class="btn primary" id="btn-png">画像をダウンロード</button>
         <button type="button" class="btn" id="btn-linked-html">リンク付きHTMLを出力</button>
@@ -161,267 +174,272 @@
 "use strict";
 /* My Best K-POPs of 2026 — single-file static page (GitHub Pages ready).
    No server, no build step, no external files. State is kept in
-   localStorage; jacket art is fetched from Spotify / YouTube oEmbed. */
+   localStorage; initial jacket URLs are baked in, newly added songs get
+   theirs from Spotify / YouTube oEmbed. For Spotify links, artist /
+   release date are complemented from iTunes Search candidates the user
+   picks in the editor dialog. */
 
 var DEFAULT_TITLE = "My Best K-POPs of 2026";
 var GREY = "#C9D2DB";
 var STORAGE_KEY = "my-best-k-pops-of-2026:v1";
 var MAX_COLS = 6, MAX_ROWS = 12;
 
-/* Initial 36 songs, keyed by custom-order slot number. Jacket URLs are
-   filled in from Spotify oEmbed on first load and then saved. */
+/* Initial 36 songs, keyed by custom-order slot number. Jacket image URLs
+   (Spotify CDN, 640px) are baked in so the covers render immediately,
+   without depending on an oEmbed fetch at display time — some embedded
+   previews block that fetch, which left every jacket grey. */
 var INITIAL_SLOTS = {
   "0": {
     "title": "404 (New Era)",
     "artist": "KiiiKiii",
     "releaseDate": "2026.01.26",
     "sourceUrl": "https://open.spotify.com/track/24rDDbSlFY9OHrlJb48CRh",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2730cc65398388cbc486fa4fff7"
   },
   "1": {
     "title": "Pretty Girl",
     "artist": "RESCENE",
     "releaseDate": "2026.07.08",
     "sourceUrl": "https://open.spotify.com/track/26GehcyfHwgzfS0ok9yDYk",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27377d32118586f2e1053262fce"
   },
   "2": {
     "title": "미완성 (Puzzle Piece)",
     "artist": "KickFlip",
     "releaseDate": "2026.10.06",
     "sourceUrl": "https://open.spotify.com/track/59zQxDsKyNs0HEtD1qP7N3",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27352b7e00ea6f769c1de818b73"
   },
   "3": {
     "title": "RUDE!",
     "artist": "Hearts2Hearts",
     "releaseDate": "2026.02.20",
     "sourceUrl": "https://open.spotify.com/track/0WA27lZzPKFJKAbiDRmQDc",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27394d81f369ca76342b6b89a52"
   },
   "4": {
     "title": "GRLS",
     "artist": "TUIDE",
     "releaseDate": "2026.08.24",
     "sourceUrl": "https://open.spotify.com/track/1TtqALMlSp0o2RUu91Auz8",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2739ee310150eb907c28c40397a"
   },
   "5": {
     "title": "MAGIC",
     "artist": "MONSTA X",
     "releaseDate": "2026.09.04",
     "sourceUrl": "https://open.spotify.com/track/390kIxRDC9MAaalV4JdaXf",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b27337874a89ff8a3d387d6600d1"
   },
   "6": {
     "title": "UNIQUE",
     "artist": "P1Harmony",
     "releaseDate": "2026.03.12",
     "sourceUrl": "https://open.spotify.com/track/5KO5wEnaK3DNG3e1lJ8PUR",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b27382a0bd205bda946505bd32d2"
   },
   "7": {
     "title": "Atmos",
     "artist": "SHINee",
     "releaseDate": "2026.06.01",
     "sourceUrl": "https://open.spotify.com/track/1bjz9qoRONw86dmlcPZD9f",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273922f33aa8b9155e9080dc875"
   },
   "8": {
     "title": "With",
     "artist": "RESCENE",
     "releaseDate": "2026.11.03",
     "sourceUrl": "https://open.spotify.com/track/6GNvsmhrkdPp5skYLq42nY",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273c49aa7c420cc427c17714ec2"
   },
   "9": {
     "title": "It's Me",
     "artist": "ILLIT",
     "releaseDate": "2026.04.30",
     "sourceUrl": "https://open.spotify.com/track/1D5L58KLBbceOynTP4DQnY",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b27361eea484e31bca065904f1c6"
   },
   "10": {
     "title": "SSAK (Feat. Loco) (Prod. By GRAY)",
     "artist": "OXYNOVA, MASON HOME, MILLI, Foggyatthebottom, OSUN, Loco",
     "releaseDate": "2026.03.06",
     "sourceUrl": "https://open.spotify.com/track/0FOReGSXypVBP1q3CLEbfN",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2733745e2d4fd21e243eca7d36c"
   },
   "11": {
     "title": "SUPERSTAR",
     "artist": "A2O SOUL, A2O",
     "releaseDate": "2026.11.09",
     "sourceUrl": "https://open.spotify.com/track/1KRcBLraA8RrfJ0zqdQYfa",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2730fb73ca2f430f0f6438444d3"
   },
   "12": {
     "title": "Suddenly",
     "artist": "I.O.I",
     "releaseDate": "2026.05.19",
     "sourceUrl": "https://open.spotify.com/track/7u0yW2XPSJozIGdUSRET19",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273244aed7ce852aedf2097fed9"
   },
   "13": {
     "title": "Illusion",
     "artist": "ONEW",
     "releaseDate": "2026.10.20",
     "sourceUrl": "https://open.spotify.com/track/6BWxQgYLrm70Vo6XDsMONU",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273e31e3926e274a82de2a1f70e"
   },
   "14": {
     "title": "Back To Life",
     "artist": "KARD",
     "releaseDate": "2026.08.04",
     "sourceUrl": "https://open.spotify.com/track/6Nrp4DsB5ul0G3LtSaRk8C",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b27308c6dca1fa924a0b2fbef325"
   },
   "15": {
     "title": "LEMONADE",
     "artist": "aespa",
     "releaseDate": "2026.05.29",
     "sourceUrl": "https://open.spotify.com/track/7a3iH9vM5Z58GqOMqXBU1M",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2737a4dc71da2ae44bb97ae12c7"
   },
   "16": {
     "title": "GENE",
     "artist": "UAU",
     "releaseDate": "2026.07.01",
     "sourceUrl": "https://open.spotify.com/track/7mlJgNMZsmbiKRE3FvnoGS",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27360e1cc633a60b865a1769ae0"
   },
   "17": {
     "title": "Shut The Door",
     "artist": "Young K",
     "releaseDate": "2026.07.27",
     "sourceUrl": "https://open.spotify.com/track/4JhRHOgaHuLaUW9AkPLLiP",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2736e206ae6bae18590e354962d"
   },
   "18": {
     "title": "In my hands",
     "artist": "MEOVV",
     "releaseDate": "2026.06.01",
     "sourceUrl": "https://open.spotify.com/track/0anNGLdmvmFAlcESiSKxsh",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273d087301a15138f4ec9e78c11"
   },
   "19": {
     "title": "눈에 거슬리고 싶어 (Eye-Poppin')",
     "artist": "KickFlip",
     "releaseDate": "2026.04.06",
     "sourceUrl": "https://open.spotify.com/track/5H5PDoPXLphAySmzKtpnbC",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273041cd67817f15787ccec6f58"
   },
   "20": {
     "title": "BAD HABITS TONITE (Korean Ver.)",
     "artist": "A2O, A2O MAY",
     "releaseDate": "2026.12.11",
     "sourceUrl": "https://open.spotify.com/track/66dgKuojaaYSV0AKBC1Bl4",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273816dce794a41b4a17750c057"
   },
   "21": {
     "title": "2 L0VE",
     "artist": "STAYC",
     "releaseDate": "2026.06.16",
     "sourceUrl": "https://open.spotify.com/track/6RFwKZfqEfRfz9aJMuxeBq",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2736ba11d0082a36194ba50f769"
   },
   "22": {
     "title": "OXY",
     "artist": "Keyveatz",
     "releaseDate": "2026.06.30",
     "sourceUrl": "https://open.spotify.com/track/64OohQXYTPd5LA3wfJWAau",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27330edbb54443eb3c3734d76e1"
   },
   "23": {
     "title": "Storm is...",
     "artist": "TOMORROW X TOGETHER",
     "releaseDate": "2026.11.16",
     "sourceUrl": "https://open.spotify.com/track/2I2Z8xm5YBubjsEn3FS9I2",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2737bd5372d3fd63e9f523113a4"
   },
   "24": {
     "title": "Say Yes!",
     "artist": "ONEUS",
     "releaseDate": "2026.09.23",
     "sourceUrl": "https://open.spotify.com/track/20k8jupyPevVfg9FlmKN3o",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27335cae1694c5f60c5bdce605d"
   },
   "25": {
     "title": "Little By Little",
     "artist": "HITGS",
     "releaseDate": "2026.06.26",
     "sourceUrl": "https://open.spotify.com/track/196Dx9vJHa7TOhjYCo9w0I",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2739202ee0f9f1e288de433fe05"
   },
   "26": {
     "title": "D-D-Done",
     "artist": "RIIZE",
     "releaseDate": "2026.06.15",
     "sourceUrl": "https://open.spotify.com/track/2tOOFxGHrvVQnuzsh8aqf7",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273597e3e0c3f9090bb785453f8"
   },
   "27": {
     "title": "METRONOME",
     "artist": "izna",
     "releaseDate": "2026.06.08",
     "sourceUrl": "https://open.spotify.com/track/3NXNXRW5tDFiLre0EpSDkE",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273a3cba6911729850b7530064a"
   },
   "28": {
     "title": "POSE! (姿態)",
     "artist": "YOUNITE",
     "releaseDate": "2026.05.12",
     "sourceUrl": "https://open.spotify.com/track/0xCuNHv88Mdyigv64zOexH",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273e481d408cd55ca59befbb885"
   },
   "29": {
     "title": "AWAKE",
     "artist": "CRAVITY",
     "releaseDate": "2026.04.29",
     "sourceUrl": "https://open.spotify.com/track/3tZncUZXHgjzQ3GvmwRjhu",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b27343e906ad7a83bd5ecb512e53"
   },
   "30": {
     "title": "Runaway",
     "artist": "RESCENE",
     "releaseDate": "2026.04.08",
     "sourceUrl": "https://open.spotify.com/track/1x0mG2CyQW5mjBX17ZfTUG",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273e5fd56cd91d38d69aec9a5a2"
   },
   "31": {
     "title": "Yes We Are",
     "artist": "idntt",
     "releaseDate": "2026.01.05",
     "sourceUrl": "https://open.spotify.com/track/3nok2xeo4nceZlqxjt19EB",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273e21325c92e52b499f288cbad"
   },
   "32": {
     "title": "Heavy Serenade",
     "artist": "NMIXX",
     "releaseDate": "2026.05.11",
     "sourceUrl": "https://open.spotify.com/track/1Sjs93mMgi9bX06FFU9Mcv",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273bbecb95942f283598af3bc40"
   },
   "33": {
     "title": "On My Knees",
     "artist": "TRENDZ",
     "releaseDate": "2026.07.08",
     "sourceUrl": "https://open.spotify.com/track/3ZsCxN0FJ9rFQCo9ye5Jz7",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b2731efdcc7f4ca4203753da1bf2"
   },
   "34": {
     "title": "Ice Cream",
     "artist": "YEONJUN",
     "releaseDate": "2026.07.10",
     "sourceUrl": "https://open.spotify.com/track/16kKf0ngREuCyKrwI2Gtpp",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-fa.spotifycdn.com/image/ab67616d0000b273b3825534bf62f2bcc2d23e30"
   },
   "35": {
     "title": "BRUISE",
     "artist": "8TURN",
     "releaseDate": "2026.01.28",
     "sourceUrl": "https://open.spotify.com/track/5eYhUukI5PVCqSLOmO8Idq",
-    "imageUrl": ""
+    "imageUrl": "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c3c004be64e6c33cd3992b0b"
   }
 };
 
@@ -446,14 +464,27 @@ function loadState() {
     if (Number.isInteger(data.rows) && data.rows >= 1 && data.rows <= MAX_ROWS) state.rows = data.rows;
     if (data.sortMode === "custom" || data.sortMode === "release") state.sortMode = data.sortMode;
     if (data.slots && typeof data.slots === "object") {
+      /* Older saves may hold the initial songs with an empty imageUrl
+         (persisted before the covers were fetched, or after a fetch the
+         environment blocked). Refill those from the baked-in initial
+         data, matched by track URL, so a past failure never sticks. */
+      var initialCovers = {};
+      Object.keys(INITIAL_SLOTS).forEach(function (k) {
+        var init = INITIAL_SLOTS[k];
+        if (init.sourceUrl && init.imageUrl) {
+          initialCovers[init.sourceUrl.split("?")[0].replace(/\/$/, "")] = init.imageUrl;
+        }
+      });
       state.slots = {};
       Object.keys(data.slots).forEach(function (k) {
         var s = data.slots[k];
         if (!s || typeof s !== "object") return;
+        var sourceUrl = String(s.sourceUrl || "");
         state.slots[k] = {
           title: String(s.title || ""), artist: String(s.artist || ""),
-          releaseDate: String(s.releaseDate || ""), sourceUrl: String(s.sourceUrl || ""),
-          imageUrl: String(s.imageUrl || "")
+          releaseDate: String(s.releaseDate || ""), sourceUrl: sourceUrl,
+          imageUrl: String(s.imageUrl || "") ||
+            initialCovers[sourceUrl.split("?")[0].replace(/\/$/, "")] || ""
         };
       });
     }
@@ -574,6 +605,13 @@ function render() {
       img.src = slot.imageUrl;
       img.alt = slot.title ? slot.title + " のジャケット" : "ジャケット写真";
       img.loading = "lazy";
+      /* If a stored jacket URL has gone stale, re-resolve it from the
+         source link instead of leaving the grey square forever. */
+      (function (slotIndex) {
+        img.addEventListener("error", function () {
+          if (typeof refreshCover === "function") refreshCover(slotIndex);
+        });
+      })(slot.slot);
       jacket.appendChild(img);
     }
     el.appendChild(jacket);
@@ -648,11 +686,14 @@ function startTitleEdit() {
 </script>
 <script>
 "use strict";
-/* ---- Metadata fetching (browser-side, CORS-available public routes) ----
-   Spotify oEmbed returns the track title and jacket only; it carries no
-   artist or release date, so those stay blank for hand entry rather than
-   being guessed. YouTube oEmbed returns the video title, channel name and
-   thumbnail; no release date (an upload date is never used as one). */
+/* ---- Metadata fetching ----
+   Spotify oEmbed returns the title and jacket only, so the title is
+   then searched on the iTunes Search API
+   and the user picks a candidate in the editor dialog to fill in the
+   artist and release date — never auto-confirmed, because a same-title
+   song or a different version could be picked up. YouTube oEmbed returns
+   the video title, channel name and thumbnail; no release date (an
+   upload date is never used) and no iTunes complement. */
 
 function parseUserUrl(raw) {
   var trimmed = String(raw || "").trim();
@@ -695,8 +736,171 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
+/* ---- iTunes Search complement (Spotify link) ----
+   Searches the oEmbed title on the iTunes Search API (no auth needed,
+   CORS-enabled). The result is only ever shown as candidates for the
+   user to pick from: a title search can hit a same-title song or a
+   different version, so nothing is filled in automatically, even when
+   a single exact-title candidate comes back. Only the picked
+   candidate's artistName and releaseDate (date part only) are used;
+   the title and jacket stay Spotify's. */
+function normalizeTitleForMatch(text) {
+  return String(text || "").toLowerCase()
+    .replace(/[\s　]+/g, "")
+    .replace(/[!"#$%&'()*+,\-.\/:;<=>?@\[\\\]^_`{|}~、。・「」『』（）【】]/g, "");
+}
+
+function formatItunesReleaseDate(text) {
+  var m = String(text || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1] + "." + m[2] + "." + m[3] : "";
+}
+
+/* JSONP fallback: the iTunes Search API also answers with a callback
+   wrapper, loaded as a plain <script>. That path is not subject to
+   CORS and survives some environments where fetch() to a third-party
+   host is blocked (embedded previews, strict content blockers), so it
+   is tried automatically whenever the fetch attempt fails. */
+var jsonpSeq = 0;
+function fetchJsonp(url) {
+  return new Promise(function (resolve, reject) {
+    var name = "__itunesCb" + (++jsonpSeq) + "_" + Date.now();
+    var script = document.createElement("script");
+    var timer = setTimeout(function () {
+      cleanup();
+      reject(new Error("JSONPがタイムアウトしました"));
+    }, 15000);
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[name] = function (data) { cleanup(); resolve(data); };
+    script.onerror = function () {
+      cleanup();
+      reject(new Error("JSONPの読み込みが遮断されました"));
+    };
+    script.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "callback=" + name;
+    document.head.appendChild(script);
+  });
+}
+
+/* Turn a fetch/JSONP failure into a reason the user can act on. */
+function describeFetchError(e) {
+  var msg = e && e.message ? String(e.message) : "";
+  var http = msg.match(/^HTTP (\d+)$/);
+  if (http) {
+    return "iTunes側が HTTP " + http[1] + " を返しました" +
+      (http[1] === "403" || http[1] === "429"
+        ? "（アクセス制限や短時間の連続検索による制限の可能性があります。少し時間をおいて再試行してください）"
+        : "（iTunes側の一時的な問題の可能性があります）");
+  }
+  if ((e && e.name === "AbortError") || /タイムアウト/.test(msg)) {
+    return "iTunesへの通信がタイムアウトしました（通信環境を確認して再試行してください）";
+  }
+  if (/遮断/.test(msg)) return msg;
+  return "ブラウザが itunes.apple.com への通信を完了できませんでした" +
+    "（プレビュー環境や広告ブロッカーで外部通信が止められている場合に起こります。" +
+    "GitHub Pages上など通常のブラウザで開くと取得できることがあります）";
+}
+
+/* One iTunes search: fetch first, JSONP fallback on any failure.
+   Rejects with an Error carrying a user-readable reason. */
+function itunesSearchOnce(term, country) {
+  var params = new URLSearchParams({
+    term: term, media: "music", entity: "song", limit: "25"
+  });
+  if (country) params.set("country", country);
+  var url = "https://itunes.apple.com/search?" + params.toString();
+  return fetchJson(url).catch(function (fetchError) {
+    return fetchJsonp(url).catch(function (jsonpError) {
+      var reason = describeFetchError(fetchError);
+      if (/遮断|タイムアウト/.test(String(jsonpError && jsonpError.message))) {
+        reason += "。代替方式（JSONP）も" +
+          (/タイムアウト/.test(jsonpError.message) ? "タイムアウトしました" : "遮断されました");
+      }
+      throw new Error(reason);
+    });
+  });
+}
+
+function itunesCandidatesFrom(data, title, offset) {
+  var results = data && Array.isArray(data.results) ? data.results : [];
+  var wanted = normalizeTitleForMatch(title);
+  var candidates = [];
+  results.forEach(function (r, index) {
+    if (!r || !r.trackName || !r.artistName) return;
+    var got = normalizeTitleForMatch(r.trackName);
+    var score = got === wanted ? 2
+      : (got && wanted && (got.indexOf(wanted) !== -1 || wanted.indexOf(got) !== -1)) ? 1 : 0;
+    candidates.push({
+      title: String(r.trackName), artist: String(r.artistName),
+      releaseDate: formatItunesReleaseDate(r.releaseDate),
+      album: String(r.collectionName || ""),
+      score: score, index: offset + index
+    });
+  });
+  return candidates;
+}
+
+/* Resolves {status: "ok"|"empty"|"error", candidates: [{title, artist,
+   releaseDate, album}], errorDetail}; never rejects — a failed search
+   is reported in the dialog and the fields stay blank for hand entry.
+   Storefronts differ in what they carry, so an empty default-store
+   result is retried against the JP store, then with parenthetical
+   suffixes stripped from the title (e.g. "(Feat. …)"). */
+function searchItunesCandidates(title) {
+  var simplified = title.replace(/\s*[(\[（【][^)\]）】]*[)\]）】]\s*/g, " ").trim();
+  var attempts = [{ term: title }, { term: title, country: "JP" }];
+  if (simplified && simplified !== title) {
+    attempts.push({ term: simplified });
+    attempts.push({ term: simplified, country: "JP" });
+  }
+  var collected = [];
+  var lastError = null;
+  var sawResponse = false;
+
+  function run(i) {
+    if (i >= attempts.length || collected.length) {
+      var seen = {};
+      var candidates = collected.filter(function (c) {
+        var key = normalizeTitleForMatch(c.title) + "|" +
+          c.artist.toLowerCase() + "|" + c.releaseDate;
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+      /* Exact-title candidates first; iTunes' own order within a group. */
+      candidates.sort(function (a, b) {
+        return b.score - a.score || a.index - b.index;
+      });
+      candidates = candidates.slice(0, 12).map(function (c) {
+        return { title: c.title, artist: c.artist, releaseDate: c.releaseDate, album: c.album };
+      });
+      if (candidates.length) return { status: "ok", candidates: candidates };
+      if (sawResponse) return { status: "empty", candidates: [] };
+      return {
+        status: "error", candidates: [],
+        errorDetail: lastError ? lastError.message : "原因不明のエラー"
+      };
+    }
+    return itunesSearchOnce(attempts[i].term, attempts[i].country)
+      .then(function (data) {
+        sawResponse = true;
+        collected = collected.concat(itunesCandidatesFrom(data, title, i * 100));
+      })
+      .catch(function (e) { lastError = e; })
+      /* A blocked host or an HTTP restriction will not clear by
+         retrying another storefront — report the reason at once
+         instead of leaving the dialog waiting. Empty results, by
+         contrast, do continue to the next attempt above. */
+      .then(function () { return run(lastError ? attempts.length : i + 1); });
+  }
+  return run(0);
+}
+
 /* Resolves {title, artist, releaseDate, imageUrl, missing:[labels]} or
-   rejects with an Error whose message is shown to the user. */
+   rejects with an Error whose message is shown to the user. The Spotify
+   path also carries itunes: {status, candidates}. */
 function fetchTrackMeta(rawUrl) {
   var url;
   try { url = parseUserUrl(rawUrl); } catch (e) { return Promise.reject(e); }
@@ -718,11 +922,32 @@ function fetchTrackMeta(rawUrl) {
     return fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url))
       .then(function (data) {
         if (!data || !data.title) throw new Error("Spotifyから曲情報を読み取れませんでした。");
-        return {
-          title: data.title, artist: "", releaseDate: "",
-          imageUrl: data.thumbnail_url || "",
-          missing: ["アーティスト名", "リリース日"]
-        };
+        /* Title and jacket are Spotify's; artist / release date come
+           from an iTunes candidate the user picks (see editor). */
+        return searchItunesCandidates(data.title).then(function (itunes) {
+          var note;
+          if (itunes.status === "ok") {
+            note = "タイトルとジャケットをSpotifyから入力しました。" +
+              "アーティスト名・リリース日は、下のiTunes検索の候補から当てはまるものを選んでください" +
+              "（同名曲・版違いに注意してください。候補にない場合は下の欄に手入力して「保存」を押してください）。";
+          } else if (itunes.status === "empty") {
+            note = "タイトルとジャケットをSpotifyから入力しました。" +
+              "iTunes検索で「" + data.title + "」の候補が見つからなかったため、アーティスト名・リリース日は空欄です。" +
+              "下の欄に手入力して「保存」を押してください。";
+          } else {
+            note = "タイトルとジャケットをSpotifyから入力しました。" +
+              "iTunes検索に失敗したため、アーティスト名・リリース日は空欄です。原因：" +
+              (itunes.errorDetail || "不明") + "。" +
+              "もう一度「取得して入力」を押すか、下の欄に手入力して「保存」を押してください。";
+          }
+          return {
+            title: data.title, artist: "", releaseDate: "",
+            imageUrl: upgradeSpotifyImage(data.thumbnail_url || ""),
+            missing: ["アーティスト名", "リリース日"],
+            missingNote: note,
+            itunes: itunes
+          };
+        });
       })
       .catch(function (e) {
         if (e && /読み取れません/.test(e.message)) throw e;
@@ -743,7 +968,9 @@ function fetchTrackMeta(rawUrl) {
         return {
           title: data.title, artist: data.author_name || "", releaseDate: "",
           imageUrl: data.thumbnail_url || "",
-          missing: ["リリース日"]
+          missing: ["リリース日"],
+          missingNote: "入力しました。リリース日はYouTube Musicの公開情報から取得できないため空欄です。" +
+            "必要なら下の欄に手入力して「保存」を押してください。"
         };
       })
       .catch(function (e) {
@@ -755,47 +982,98 @@ function fetchTrackMeta(rawUrl) {
   return Promise.reject(new Error("SpotifyまたはYouTube Musicのリンクを貼り付けてください。"));
 }
 
-/* Fill in missing jacket URLs (initial data, or slots saved without one)
-   from Spotify oEmbed, a few at a time. Failures leave the grey square
-   and are retried on the next load; nothing is guessed. */
+/* Spotify oEmbed thumbnails are 300px; the same CDN image id with the
+   0000b273 size segment is the 640px jacket. */
+function upgradeSpotifyImage(url) {
+  return String(url || "").replace("ab67616d00001e02", "ab67616d0000b273");
+}
+
+/* Resolve one slot's jacket URL from its source link via oEmbed.
+   Resolves the URL, or "" when it cannot be obtained. */
+function resolveCoverUrl(sourceUrl) {
+  var url;
+  try { url = parseUserUrl(sourceUrl); } catch (e) { return Promise.resolve(""); }
+  var host = url.hostname.toLowerCase();
+  var req = null;
+  if (host === "open.spotify.com" || host === "play.spotify.com") {
+    var sp = spotifyCanonical(url);
+    if (sp) req = fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url));
+  } else if (/youtube\.com$/.test(host) || /youtu\.be$/.test(host)) {
+    var vid = youtubeId(url);
+    if (vid) req = fetchJson("https://www.youtube.com/oembed?url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
+  }
+  if (!req) return Promise.resolve("");
+  return req.then(function (data) {
+    return data && data.thumbnail_url ? upgradeSpotifyImage(data.thumbnail_url) : "";
+  }).catch(function () { return ""; });
+}
+
+/* Fill in missing jacket URLs (slots saved without one) from oEmbed, a
+   few at a time. A failure is never saved as a result: the slot stays
+   empty in storage, this session retries with backoff, and the next
+   load tries again — a blocked or failed fetch cannot stick. */
+var coverFetchRunning = false;
+var coverRetryCount = 0;
+var coverRetryTimer = null;
+
 function fetchMissingCovers() {
+  if (coverFetchRunning) return;
   var queue = Object.keys(state.slots).filter(function (k) {
     var s = state.slots[k];
     return s && !s.imageUrl && s.sourceUrl;
   });
-  if (!queue.length) return;
+  if (!queue.length) { coverRetryCount = 0; return; }
+  coverFetchRunning = true;
   var changed = false;
   function worker() {
     var k = queue.shift();
-    if (k === undefined) {
-      if (changed) { saveState(); render(); }
-      return;
-    }
+    if (k === undefined) return Promise.resolve();
     var s = state.slots[k];
-    if (!s || s.imageUrl) { worker(); return; }
-    var url;
-    try { url = parseUserUrl(s.sourceUrl); } catch (e) { worker(); return; }
-    var host = url.hostname.toLowerCase();
-    var req = null;
-    if (host === "open.spotify.com" || host === "play.spotify.com") {
-      var sp = spotifyCanonical(url);
-      if (sp) req = fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url));
-    } else if (/youtube\.com$/.test(host) || /youtu\.be$/.test(host)) {
-      var vid = youtubeId(url);
-      if (vid) req = fetchJson("https://www.youtube.com/oembed?url=" +
-        encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
-    }
-    if (!req) { worker(); return; }
-    req.then(function (data) {
-      if (data && data.thumbnail_url && state.slots[k] && !state.slots[k].imageUrl) {
-        state.slots[k].imageUrl = data.thumbnail_url;
+    if (!s || s.imageUrl) return worker();
+    return resolveCoverUrl(s.sourceUrl).then(function (imageUrl) {
+      if (imageUrl && state.slots[k] && !state.slots[k].imageUrl) {
+        state.slots[k].imageUrl = imageUrl;
         changed = true;
         render();
       }
-    }).catch(function () { /* keep grey; retry next load */ })
-      .then(worker);
+    }).then(worker);
   }
-  for (var i = 0; i < 6; i++) worker();
+  var workers = [];
+  for (var i = 0; i < 6; i++) workers.push(worker());
+  Promise.all(workers).then(function () {
+    coverFetchRunning = false;
+    if (changed) { saveState(); render(); }
+    var stillMissing = Object.keys(state.slots).some(function (k) {
+      var s = state.slots[k];
+      return s && !s.imageUrl && s.sourceUrl;
+    });
+    if (stillMissing && coverRetryCount < 3) {
+      coverRetryCount++;
+      if (coverRetryTimer) clearTimeout(coverRetryTimer);
+      coverRetryTimer = setTimeout(fetchMissingCovers, coverRetryCount * 4000);
+    } else if (!stillMissing) {
+      coverRetryCount = 0;
+    }
+  });
+}
+
+/* A stored jacket URL failed to load: re-resolve it from the source
+   link once per distinct URL per session and swap in the fresh one. */
+var coverRefreshAttempted = {};
+function refreshCover(slotIndex) {
+  var k = String(slotIndex);
+  var s = state.slots[k];
+  if (!s || !s.sourceUrl) return;
+  if (coverRefreshAttempted[k] === s.imageUrl) return;
+  coverRefreshAttempted[k] = s.imageUrl;
+  resolveCoverUrl(s.sourceUrl).then(function (imageUrl) {
+    if (imageUrl && state.slots[k] && state.slots[k].imageUrl !== imageUrl) {
+      state.slots[k].imageUrl = imageUrl;
+      saveState();
+      render();
+    }
+  });
 }
 
 /* ---- Slot editor modal ---- */
@@ -848,6 +1126,7 @@ function openEditor(slotIndex) {
         '<button type="submit" class="btn primary" id="ed-fetch">取得して入力</button>' +
       "</form>" +
       '<div id="ed-msg"></div>' +
+      '<div id="ed-candidates"></div>' +
       '<div class="manual"><p>手で修正（自動入力の上書き）</p>' +
         '<div class="field"><label for="ed-release">リリース日</label>' +
         '<input id="ed-release" type="text" placeholder="2026.01.01"></div>' +
@@ -865,6 +1144,7 @@ function openEditor(slotIndex) {
     var artistInput = sheet.querySelector("#ed-artist");
     var fetchBtn = sheet.querySelector("#ed-fetch");
     var msg = sheet.querySelector("#ed-msg");
+    var candidatesBox = sheet.querySelector("#ed-candidates");
 
     if (existing) {
       urlInput.value = existing.sourceUrl || "";
@@ -879,6 +1159,68 @@ function openEditor(slotIndex) {
         (kind === "error" ? "alert" : "status") + '">' + esc(text) + "</p>" : "";
     }
 
+    /* iTunes candidates: picking one fills in only the artist and the
+       release date (the complement source is iTunes, not Spotify);
+       the Spotify title and jacket are left as they are. */
+    function renderCandidates(candidates) {
+      candidatesBox.innerHTML = "";
+      if (!candidates || !candidates.length) return;
+      var wrap = document.createElement("div");
+      wrap.className = "candidates";
+      wrap.setAttribute("role", "group");
+      wrap.setAttribute("aria-label", "iTunes検索の候補");
+      var note = document.createElement("p");
+      note.className = "candidates-note";
+      note.textContent = "iTunes検索の候補（補完元：iTunes）— 選ぶとアーティスト名とリリース日だけが入力されます。" +
+        "リリース日はiTunesの発売日で、Spotifyとずれる場合があります。";
+      wrap.appendChild(note);
+      var buttons = [];
+      candidates.forEach(function (cand) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "candidate";
+        btn.setAttribute("aria-pressed", "false");
+        var title = document.createElement("span");
+        title.className = "c-title";
+        title.textContent = cand.title;
+        var meta = document.createElement("span");
+        meta.className = "c-meta";
+        meta.textContent = cand.artist + "　" + (cand.releaseDate || "リリース日なし");
+        btn.appendChild(title);
+        btn.appendChild(meta);
+        if (cand.album) {
+          var album = document.createElement("span");
+          album.className = "c-album";
+          album.textContent = cand.album;
+          btn.appendChild(album);
+        }
+        btn.addEventListener("click", function () {
+          var cur = state.slots[String(slotIndex)] || {};
+          state.slots[String(slotIndex)] = {
+            title: cur.title || titleInput.value.trim(),
+            artist: cand.artist,
+            releaseDate: cand.releaseDate,
+            sourceUrl: cur.sourceUrl || urlInput.value.trim(),
+            imageUrl: cur.imageUrl || ""
+          };
+          saveState();
+          render();
+          artistInput.value = cand.artist;
+          releaseInput.value = cand.releaseDate;
+          buttons.forEach(function (b) {
+            b.classList.toggle("selected", b === btn);
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          showMsg("info", "iTunesの候補からアーティスト名「" + cand.artist + "」とリリース日「" +
+            (cand.releaseDate || "（なし）") + "」を入力しました（補完元：iTunes）。" +
+            "タイトルとジャケットはSpotifyのままです。違う場合は別の候補を選ぶか、下の欄で修正して「保存」を押してください。");
+        });
+        buttons.push(btn);
+        wrap.appendChild(btn);
+      });
+      candidatesBox.appendChild(wrap);
+    }
+
     sheet.querySelector("#ed-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var raw = urlInput.value.trim();
@@ -887,21 +1229,39 @@ function openEditor(slotIndex) {
         return;
       }
       showMsg("", "");
+      candidatesBox.innerHTML = "";
       fetchBtn.disabled = true;
       fetchBtn.textContent = "取得中…";
       fetchTrackMeta(raw).then(function (meta) {
+        /* Re-fetching the same link must not erase what is already
+           entered: fields the fetch could not supply (e.g. artist /
+           release date before an iTunes candidate is picked, or when
+           the iTunes search found nothing / failed) keep their
+           existing values for that same source link. */
+        var prev = state.slots[String(slotIndex)] || null;
+        var sameSource = !!(prev && prev.sourceUrl === raw);
+        var artist = meta.artist || (sameSource ? prev.artist : "");
+        var releaseDate = meta.releaseDate || (sameSource ? prev.releaseDate : "");
+        var imageUrl = meta.imageUrl || (sameSource ? prev.imageUrl : "");
         state.slots[String(slotIndex)] = {
-          title: meta.title, artist: meta.artist, releaseDate: meta.releaseDate,
-          sourceUrl: raw, imageUrl: meta.imageUrl
+          title: meta.title, artist: artist, releaseDate: releaseDate,
+          sourceUrl: raw, imageUrl: imageUrl
         };
         saveState();
         render();
         titleInput.value = meta.title;
-        artistInput.value = meta.artist;
-        releaseInput.value = meta.releaseDate;
+        artistInput.value = artist;
+        releaseInput.value = releaseDate;
+        if (meta.itunes && meta.itunes.candidates.length) {
+          renderCandidates(meta.itunes.candidates);
+        }
         if (meta.missing.length) {
-          showMsg("info", "入力しました。" + meta.missing.join("・") +
-            "はリンク先の公開情報（oEmbed）から取得できなかったため空欄です。必要なら下の欄に手入力して「保存」を押してください。");
+          var noteText = meta.missingNote || ("入力しました。" + meta.missing.join("・") +
+            "は取得できなかったため空欄です。必要なら下の欄に手入力して「保存」を押してください。");
+          if (sameSource && (artist || releaseDate) && !meta.artist && !meta.releaseDate) {
+            noteText += "既存のアーティスト名・リリース日はそのまま残しています。";
+          }
+          showMsg("info", noteText);
         } else {
           closeModal();
         }
@@ -1081,16 +1441,28 @@ function buildAppHtml() {
 
 /* ---- PNG export: redraws the poster on canvas at 2160px wide ---- */
 function loadImageForCanvas(url) {
-  return fetch(url).then(function (res) {
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.blob();
-  }).then(function (blob) {
-    return new Promise(function (resolve, reject) {
-      var objectUrl = URL.createObjectURL(blob);
-      var img = new Image();
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error("image load failed")); };
-      img.src = objectUrl;
+  /* Load as an <img> with CORS first: the jacket CDNs send
+     Access-Control-Allow-Origin: *, so the canvas stays untainted, and
+     this also works in embedded previews that block fetch() but allow
+     images. Fall back to fetch() where the image route fails. */
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { reject(new Error("image load failed")); };
+    img.src = url;
+  }).catch(function () {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve, reject) {
+        var objectUrl = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error("image load failed")); };
+        img.src = objectUrl;
+      });
     });
   });
 }
@@ -1275,6 +1647,8 @@ function generatePosterPng() {
   /* Persist the initial data on first run so covers fetched below are kept. */
   saveState();
   fetchMissingCovers();
+  /* If the connection comes back, retry any covers still missing. */
+  window.addEventListener("online", fetchMissingCovers);
 })();
 </script>
 </body>
