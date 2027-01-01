@@ -161,6 +161,7 @@
           <option value="release">リリース日順</option>
         </select>
       </label>
+      <span class="muted">版 2027.01.02（iTunes自動補完）</span>
     </div>
     <p class="status" id="status" role="alert"></p>
   </div>
@@ -1042,8 +1043,10 @@ function fetchTrackMeta(rawUrl, knownTitle) {
           });
         }
         if (e && /読み取れません/.test(e.message)) throw e;
-        throw new Error("Spotifyから情報を取得できませんでした。タイトルが分からないためiTunes検索も実行できません。" +
-          "リンクが正しいか、通信環境を確認してください。");
+        throw new Error("Spotify（open.spotify.com）への通信が完了せず、タイトルとジャケットを取得できませんでした。" +
+          "タイトルが分からないためiTunes検索も実行できません。表示環境（Museのプレビュー等）で外部通信が" +
+          "遮断されている場合に起こります。GitHub Pages上など通常のブラウザで開くか、下の「楽曲タイトル」に" +
+          "曲名を入力して「タイトルでiTunes検索」を押してください（アーティスト名・リリース日だけ補完できます）。");
       });
   }
 
