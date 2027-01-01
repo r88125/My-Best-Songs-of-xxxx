@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>My Best K-POPs of 2026</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic",
+      "Noto Sans JP", "Meiryo", sans-serif;
+    background: #f4f4f5;
+    color: #111111;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button, select, input { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 12px 48px; }
+  @media (min-width: 640px) { .wrap { padding: 0 20px 64px; } }
+
+  .toolbar { padding: 16px 0 12px; }
+  .toolbar-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .toolbar p.lead { margin: 0; font-size: 13px; line-height: 1.6; color: #525252; flex: 1 1 260px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid #111111; background: #ffffff; color: #111111;
+    border-radius: 999px; padding: 9px 16px; font-size: 14px; min-height: 38px;
+  }
+  .btn.primary { background: #111111; color: #ffffff; }
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding-top: 12px; font-size: 14px; color: #404040;
+  }
+  .controls label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+  .controls select {
+    border: 1px solid #d4d4d4; border-radius: 8px; background: #ffffff; color: #111111;
+    padding: 6px 8px; font-size: 14px; min-height: 36px;
+  }
+  .controls .muted { color: #a3a3a3; }
+  .status { min-height: 0; font-size: 13px; color: #b91c1c; }
+  .status:empty { display: none; }
+
+  /* ---- Poster (white, proportions scale with the column count) ---- */
+  .poster { background: #ffffff; container-type: inline-size; }
+  .poster h1 {
+    margin: 0; font-weight: 400; line-height: 1.25; letter-spacing: .01em;
+    padding-left: 5.5cqw; padding-right: 5.5cqw; overflow-wrap: break-word;
+  }
+  .poster h1 button {
+    background: none; border: 0; padding: 0; margin: 0; text-align: left;
+    font: inherit; color: inherit; min-height: 36px;
+  }
+  .poster h1 input {
+    width: 100%; border: 0; border-bottom: 1px dotted #a3a3a3; background: transparent;
+    font: inherit; color: inherit; outline: none; padding: 0;
+  }
+  .title-error { margin: 4px 0 0; padding-left: 5.5cqw; font-size: 13px; color: #b91c1c; }
+  .rule { margin-left: 5.5cqw; margin-right: 5.5cqw; background: #111111; }
+  .grid {
+    display: grid; padding-left: 6cqw; padding-right: 6cqw;
+    padding-top: 4cqw; /* line to first jacket row: poster width x 0.04 */
+    padding-bottom: 6cqw;
+  }
+  .slot {
+    display: flex; align-items: flex-start; gap: 8%; min-width: 0;
+    background: none; border: 0; padding: 0; margin: 0; text-align: left; color: inherit;
+  }
+  .jacket { display: block; flex: none; width: 35.3%; aspect-ratio: 1 / 1; overflow: hidden; background: #C9D2DB; }
+  .jacket img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .slot-text { flex: 1; min-width: 0; }
+  .slot-text .date, .slot-text .song, .slot-text .artist { display: block; overflow-wrap: break-word; }
+  .slot-text .date { line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-text .song {
+    line-height: 1.25; font-weight: 400;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .slot-text .artist {
+    line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .placeholder { color: #a3a3a3; }
+
+  /* ---- Modals ---- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  @media (min-width: 640px) { .overlay { align-items: center; } }
+  .sheet {
+    background: #ffffff; width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto;
+    border-radius: 16px 16px 0 0; padding: 20px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  @media (min-width: 640px) { .sheet { border-radius: 16px; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  .close {
+    width: 36px; height: 36px; border: 0; background: none; font-size: 20px; color: #737373;
+    display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  }
+  .field { margin-top: 14px; }
+  .field label { display: block; font-size: 13px; color: #525252; margin-bottom: 6px; }
+  .field input {
+    width: 100%; border: 1px solid #d4d4d4; border-radius: 8px; padding: 10px 12px;
+    font-size: 14px; outline: none; min-height: 42px;
+  }
+  .field input:focus { border-color: #111111; }
+  .sheet .btn { width: 100%; margin-top: 14px; padding: 12px 16px; }
+  .sheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .btn.danger { border: 0; color: #b91c1c; background: none; }
+  .notice { margin-top: 12px; border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.6; }
+  .notice.error { background: #fef2f2; color: #b91c1c; }
+  .notice.info { background: #f5f5f5; color: #404040; }
+  .manual { margin-top: 20px; border-top: 1px solid #e5e5e5; padding-top: 6px; }
+  .manual > p { font-size: 13px; color: #525252; margin: 10px 0 0; }
+  .preview-img { width: 100%; border: 1px solid #e5e5e5; margin-top: 12px; display: block; }
+  .sheet p.note { font-size: 13px; color: #525252; line-height: 1.6; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="toolbar">
+    <div class="toolbar-top">
+      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。内容はこのブラウザ内に保存されます。</p>
+      <div class="actions">
+        <button type="button" class="btn primary" id="btn-png">画像をダウンロード</button>
+        <button type="button" class="btn" id="btn-linked-html">リンク付きHTMLを出力</button>
+        <button type="button" class="btn" id="btn-app-html">GitHub Pages用HTML</button>
+      </div>
+    </div>
+    <div class="controls">
+      <span>配置</span>
+      <label><select id="sel-cols" aria-label="列数"></select>列</label>
+      <span aria-hidden="true">×</span>
+      <label><select id="sel-rows" aria-label="行数"></select>行</label>
+      <span class="muted" id="slot-count"></span>
+      <label>並び順
+        <select id="sel-sort" aria-label="並び順">
+          <option value="custom">カスタム順</option>
+          <option value="release">リリース日順</option>
+        </select>
+      </label>
+    </div>
+    <p class="status" id="status" role="alert"></p>
+  </div>
+
+  <section class="poster" id="poster" aria-label="ポスター">
+    <h1 id="poster-title"></h1>
+    <p class="title-error" id="title-error" role="alert" hidden></p>
+    <div class="rule" id="poster-rule"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<div id="modal-root"></div>
+<script>
+"use strict";
+/* My Best K-POPs of 2026 — single-file static page (GitHub Pages ready).
+   No server, no build step, no external files. State is kept in
+   localStorage; jacket art is fetched from Spotify / YouTube oEmbed. */
+
+var DEFAULT_TITLE = "My Best K-POPs of 2026";
+var GREY = "#C9D2DB";
+var STORAGE_KEY = "my-best-k-pops-of-2026:v1";
+var MAX_COLS = 6, MAX_ROWS = 12;
+
+/* Initial 36 songs, keyed by custom-order slot number. Jacket URLs are
+   filled in from Spotify oEmbed on first load and then saved. */
+var INITIAL_SLOTS = {
+  "0": {
+    "title": "404 (New Era)",
+    "artist": "KiiiKiii",
+    "releaseDate": "2026.01.26",
+    "sourceUrl": "https://open.spotify.com/track/24rDDbSlFY9OHrlJb48CRh",
+    "imageUrl": ""
+  },
+  "1": {
+    "title": "Pretty Girl",
+    "artist": "RESCENE",
+    "releaseDate": "2026.07.08",
+    "sourceUrl": "https://open.spotify.com/track/26GehcyfHwgzfS0ok9yDYk",
+    "imageUrl": ""
+  },
+  "2": {
+    "title": "미완성 (Puzzle Piece)",
+    "artist": "KickFlip",
+    "releaseDate": "2026.10.06",
+    "sourceUrl": "https://open.spotify.com/track/59zQxDsKyNs0HEtD1qP7N3",
+    "imageUrl": ""
+  },
+  "3": {
+    "title": "RUDE!",
+    "artist": "Hearts2Hearts",
+    "releaseDate": "2026.02.20",
+    "sourceUrl": "https://open.spotify.com/track/0WA27lZzPKFJKAbiDRmQDc",
+    "imageUrl": ""
+  },
+  "4": {
+    "title": "GRLS",
+    "artist": "TUIDE",
+    "releaseDate": "2026.08.24",
+    "sourceUrl": "https://open.spotify.com/track/1TtqALMlSp0o2RUu91Auz8",
+    "imageUrl": ""
+  },
+  "5": {
+    "title": "MAGIC",
+    "artist": "MONSTA X",
+    "releaseDate": "2026.09.04",
+    "sourceUrl": "https://open.spotify.com/track/390kIxRDC9MAaalV4JdaXf",
+    "imageUrl": ""
+  },
+  "6": {
+    "title": "UNIQUE",
+    "artist": "P1Harmony",
+    "releaseDate": "2026.03.12",
+    "sourceUrl": "https://open.spotify.com/track/5KO5wEnaK3DNG3e1lJ8PUR",
+    "imageUrl": ""
+  },
+  "7": {
+    "title": "Atmos",
+    "artist": "SHINee",
+    "releaseDate": "2026.06.01",
+    "sourceUrl": "https://open.spotify.com/track/1bjz9qoRONw86dmlcPZD9f",
+    "imageUrl": ""
+  },
+  "8": {
+    "title": "With",
+    "artist": "RESCENE",
+    "releaseDate": "2026.11.03",
+    "sourceUrl": "https://open.spotify.com/track/6GNvsmhrkdPp5skYLq42nY",
+    "imageUrl": ""
+  },
+  "9": {
+    "title": "It's Me",
+    "artist": "ILLIT",
+    "releaseDate": "2026.04.30",
+    "sourceUrl": "https://open.spotify.com/track/1D5L58KLBbceOynTP4DQnY",
+    "imageUrl": ""
+  },
+  "10": {
+    "title": "SSAK (Feat. Loco) (Prod. By GRAY)",
+    "artist": "OXYNOVA, MASON HOME, MILLI, Foggyatthebottom, OSUN, Loco",
+    "releaseDate": "2026.03.06",
+    "sourceUrl": "https://open.spotify.com/track/0FOReGSXypVBP1q3CLEbfN",
+    "imageUrl": ""
+  },
+  "11": {
+    "title": "SUPERSTAR",
+    "artist": "A2O SOUL, A2O",
+    "releaseDate": "2026.11.09",
+    "sourceUrl": "https://open.spotify.com/track/1KRcBLraA8RrfJ0zqdQYfa",
+    "imageUrl": ""
+  },
+  "12": {
+    "title": "Suddenly",
+    "artist": "I.O.I",
+    "releaseDate": "2026.05.19",
+    "sourceUrl": "https://open.spotify.com/track/7u0yW2XPSJozIGdUSRET19",
+    "imageUrl": ""
+  },
+  "13": {
+    "title": "Illusion",
+    "artist": "ONEW",
+    "releaseDate": "2026.10.20",
+    "sourceUrl": "https://open.spotify.com/track/6BWxQgYLrm70Vo6XDsMONU",
+    "imageUrl": ""
+  },
+  "14": {
+    "title": "Back To Life",
+    "artist": "KARD",
+    "releaseDate": "2026.08.04",
+    "sourceUrl": "https://open.spotify.com/track/6Nrp4DsB5ul0G3LtSaRk8C",
+    "imageUrl": ""
+  },
+  "15": {
+    "title": "LEMONADE",
+    "artist": "aespa",
+    "releaseDate": "2026.05.29",
+    "sourceUrl": "https://open.spotify.com/track/7a3iH9vM5Z58GqOMqXBU1M",
+    "imageUrl": ""
+  },
+  "16": {
+    "title": "GENE",
+    "artist": "UAU",
+    "releaseDate": "2026.07.01",
+    "sourceUrl": "https://open.spotify.com/track/7mlJgNMZsmbiKRE3FvnoGS",
+    "imageUrl": ""
+  },
+  "17": {
+    "title": "Shut The Door",
+    "artist": "Young K",
+    "releaseDate": "2026.07.27",
+    "sourceUrl": "https://open.spotify.com/track/4JhRHOgaHuLaUW9AkPLLiP",
+    "imageUrl": ""
+  },
+  "18": {
+    "title": "In my hands",
+    "artist": "MEOVV",
+    "releaseDate": "2026.06.01",
+    "sourceUrl": "https://open.spotify.com/track/0anNGLdmvmFAlcESiSKxsh",
+    "imageUrl": ""
+  },
+  "19": {
+    "title": "눈에 거슬리고 싶어 (Eye-Poppin')",
+    "artist": "KickFlip",
+    "releaseDate": "2026.04.06",
+    "sourceUrl": "https://open.spotify.com/track/5H5PDoPXLphAySmzKtpnbC",
+    "imageUrl": ""
+  },
+  "20": {
+    "title": "BAD HABITS TONITE (Korean Ver.)",
+    "artist": "A2O, A2O MAY",
+    "releaseDate": "2026.12.11",
+    "sourceUrl": "https://open.spotify.com/track/66dgKuojaaYSV0AKBC1Bl4",
+    "imageUrl": ""
+  },
+  "21": {
+    "title": "2 L0VE",
+    "artist": "STAYC",
+    "releaseDate": "2026.06.16",
+    "sourceUrl": "https://open.spotify.com/track/6RFwKZfqEfRfz9aJMuxeBq",
+    "imageUrl": ""
+  },
+  "22": {
+    "title": "OXY",
+    "artist": "Keyveatz",
+    "releaseDate": "2026.06.30",
+    "sourceUrl": "https://open.spotify.com/track/64OohQXYTPd5LA3wfJWAau",
+    "imageUrl": ""
+  },
+  "23": {
+    "title": "Storm is...",
+    "artist": "TOMORROW X TOGETHER",
+    "releaseDate": "2026.11.16",
+    "sourceUrl": "https://open.spotify.com/track/2I2Z8xm5YBubjsEn3FS9I2",
+    "imageUrl": ""
+  },
+  "24": {
+    "title": "Say Yes!",
+    "artist": "ONEUS",
+    "releaseDate": "2026.09.23",
+    "sourceUrl": "https://open.spotify.com/track/20k8jupyPevVfg9FlmKN3o",
+    "imageUrl": ""
+  },
+  "25": {
+    "title": "Little By Little",
+    "artist": "HITGS",
+    "releaseDate": "2026.06.26",
+    "sourceUrl": "https://open.spotify.com/track/196Dx9vJHa7TOhjYCo9w0I",
+    "imageUrl": ""
+  },
+  "26": {
+    "title": "D-D-Done",
+    "artist": "RIIZE",
+    "releaseDate": "2026.06.15",
+    "sourceUrl": "https://open.spotify.com/track/2tOOFxGHrvVQnuzsh8aqf7",
+    "imageUrl": ""
+  },
+  "27": {
+    "title": "METRONOME",
+    "artist": "izna",
+    "releaseDate": "2026.06.08",
+    "sourceUrl": "https://open.spotify.com/track/3NXNXRW5tDFiLre0EpSDkE",
+    "imageUrl": ""
+  },
+  "28": {
+    "title": "POSE! (姿態)",
+    "artist": "YOUNITE",
+    "releaseDate": "2026.05.12",
+    "sourceUrl": "https://open.spotify.com/track/0xCuNHv88Mdyigv64zOexH",
+    "imageUrl": ""
+  },
+  "29": {
+    "title": "AWAKE",
+    "artist": "CRAVITY",
+    "releaseDate": "2026.04.29",
+    "sourceUrl": "https://open.spotify.com/track/3tZncUZXHgjzQ3GvmwRjhu",
+    "imageUrl": ""
+  },
+  "30": {
+    "title": "Runaway",
+    "artist": "RESCENE",
+    "releaseDate": "2026.04.08",
+    "sourceUrl": "https://open.spotify.com/track/1x0mG2CyQW5mjBX17ZfTUG",
+    "imageUrl": ""
+  },
+  "31": {
+    "title": "Yes We Are",
+    "artist": "idntt",
+    "releaseDate": "2026.01.05",
+    "sourceUrl": "https://open.spotify.com/track/3nok2xeo4nceZlqxjt19EB",
+    "imageUrl": ""
+  },
+  "32": {
+    "title": "Heavy Serenade",
+    "artist": "NMIXX",
+    "releaseDate": "2026.05.11",
+    "sourceUrl": "https://open.spotify.com/track/1Sjs93mMgi9bX06FFU9Mcv",
+    "imageUrl": ""
+  },
+  "33": {
+    "title": "On My Knees",
+    "artist": "TRENDZ",
+    "releaseDate": "2026.07.08",
+    "sourceUrl": "https://open.spotify.com/track/3ZsCxN0FJ9rFQCo9ye5Jz7",
+    "imageUrl": ""
+  },
+  "34": {
+    "title": "Ice Cream",
+    "artist": "YEONJUN",
+    "releaseDate": "2026.07.10",
+    "sourceUrl": "https://open.spotify.com/track/16kKf0ngREuCyKrwI2Gtpp",
+    "imageUrl": ""
+  },
+  "35": {
+    "title": "BRUISE",
+    "artist": "8TURN",
+    "releaseDate": "2026.01.28",
+    "sourceUrl": "https://open.spotify.com/track/5eYhUukI5PVCqSLOmO8Idq",
+    "imageUrl": ""
+  }
+};
+
+function defaultState() {
+  var slots = {};
+  Object.keys(INITIAL_SLOTS).forEach(function (k) {
+    var s = INITIAL_SLOTS[k];
+    slots[k] = { title: s.title, artist: s.artist, releaseDate: s.releaseDate,
+                 sourceUrl: s.sourceUrl, imageUrl: s.imageUrl || "" };
+  });
+  return { title: DEFAULT_TITLE, cols: 3, rows: 12, sortMode: "release", slots: slots };
+}
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    var data = JSON.parse(raw);
+    var state = defaultState();
+    if (typeof data.title === "string" && data.title.trim()) state.title = data.title;
+    if (Number.isInteger(data.cols) && data.cols >= 1 && data.cols <= MAX_COLS) state.cols = data.cols;
+    if (Number.isInteger(data.rows) && data.rows >= 1 && data.rows <= MAX_ROWS) state.rows = data.rows;
+    if (data.sortMode === "custom" || data.sortMode === "release") state.sortMode = data.sortMode;
+    if (data.slots && typeof data.slots === "object") {
+      state.slots = {};
+      Object.keys(data.slots).forEach(function (k) {
+        var s = data.slots[k];
+        if (!s || typeof s !== "object") return;
+        state.slots[k] = {
+          title: String(s.title || ""), artist: String(s.artist || ""),
+          releaseDate: String(s.releaseDate || ""), sourceUrl: String(s.sourceUrl || ""),
+          imageUrl: String(s.imageUrl || "")
+        };
+      });
+    }
+    return state;
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+var state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setStatus("");
+    return true;
+  } catch (e) {
+    setStatus("このブラウザでは保存できませんでした（プライベートモード等）。変更はこの画面を開いている間だけ有効です。");
+    return false;
+  }
+}
+
+function setStatus(msg) {
+  document.getElementById("status").textContent = msg || "";
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/* Accepts 2026.01.01 / 2026-01-01 / 2026/1/1 / 2026年1月1日 / 20260101 /
+   2026.01 / 2026. Returns a sortable YYYYMMDD number, or null. */
+function parseReleaseDate(text) {
+  var t = String(text || "").trim();
+  if (!t) return null;
+  var m = t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m) return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
+  m = t.match(/^(\d{4})\s*[.\-\/年]\s*(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
+  if (m) return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
+  m = t.match(/^(\d{4})\s*[.\-\/年]\s*(\d{1,2})/);
+  if (m) return Number(m[1]) * 10000 + Number(m[2]) * 100;
+  m = t.match(/^(\d{4})/);
+  if (m) return Number(m[1]) * 10000;
+  return null;
+}
+
+/* Visible slots in display order. Release order: oldest first; undated
+   songs and empty slots go last; ties keep custom (slot) order. */
+function displaySlots() {
+  var list = [];
+  var total = state.cols * state.rows;
+  for (var i = 0; i < total; i++) {
+    var s = state.slots[String(i)];
+    list.push(s
+      ? { slot: i, filled: true, title: s.title, artist: s.artist,
+          releaseDate: s.releaseDate, sourceUrl: s.sourceUrl, imageUrl: s.imageUrl }
+      : { slot: i, filled: false, title: "", artist: "", releaseDate: "", sourceUrl: "", imageUrl: "" });
+  }
+  if (state.sortMode === "release") {
+    list.sort(function (a, b) {
+      var da = a.filled ? parseReleaseDate(a.releaseDate) : null;
+      var db = b.filled ? parseReleaseDate(b.releaseDate) : null;
+      if (da !== null && db !== null && da !== db) return da - db;
+      if ((da !== null) !== (db !== null)) return da !== null ? -1 : 1;
+      return a.slot - b.slot;
+    });
+  }
+  return list;
+}
+
+/* Type and spacing scale with the column count (2 columns = scale 1). */
+function scale() { return 2 / state.cols; }
+
+var editingTitle = false;
+
+function render() {
+  var sc = scale();
+  document.title = state.title;
+  document.getElementById("poster").setAttribute("aria-label", state.title);
+
+  var h1 = document.getElementById("poster-title");
+  h1.style.fontSize = ((3.4 * sc * 28) / Math.max(state.title.length, 28)) + "cqw";
+  h1.style.paddingTop = (4.5 * sc) + "cqw";
+  if (!editingTitle) {
+    h1.innerHTML = "";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = state.title;
+    btn.setAttribute("aria-label", "タイトル「" + state.title + "」を変更");
+    btn.addEventListener("click", startTitleEdit);
+    h1.appendChild(btn);
+  }
+
+  var rule = document.getElementById("poster-rule");
+  rule.style.marginTop = (2.2 * sc) + "cqw";
+  rule.style.height = (0.14 * sc) + "cqw";
+
+  var grid = document.getElementById("grid");
+  grid.style.gridTemplateColumns = "repeat(" + state.cols + ", minmax(0, 1fr))";
+  grid.style.columnGap = (3 * sc) + "cqw";
+  grid.style.rowGap = (4 * sc) + "cqw";
+  grid.innerHTML = "";
+
+  displaySlots().forEach(function (slot) {
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = "slot";
+    el.setAttribute("aria-label", slot.filled
+      ? (slot.slot + 1) + "枠目 " + (slot.title || "タイトル未入力") + " を編集"
+      : (slot.slot + 1) + "枠目に曲を追加");
+
+    var jacket = document.createElement("span");
+    jacket.className = "jacket";
+    if (slot.imageUrl) {
+      var img = document.createElement("img");
+      img.src = slot.imageUrl;
+      img.alt = slot.title ? slot.title + " のジャケット" : "ジャケット写真";
+      img.loading = "lazy";
+      jacket.appendChild(img);
+    }
+    el.appendChild(jacket);
+
+    var text = document.createElement("span");
+    text.className = "slot-text";
+    text.style.paddingTop = (0.4 * sc) + "cqw";
+    text.innerHTML =
+      '<span class="date' + (slot.releaseDate ? "" : " placeholder") + '" style="font-size:' + (1.55 * sc) + 'cqw">' +
+        esc(slot.releaseDate || "Released Date") + "</span>" +
+      '<span class="song' + (slot.title ? "" : " placeholder") + '" style="font-size:' + (3.05 * sc) +
+        "cqw;margin-top:" + (0.9 * sc) + 'cqw">' + esc(slot.title || "Title") + "</span>" +
+      '<span class="artist' + (slot.artist ? "" : " placeholder") + '" style="font-size:' + (1.55 * sc) +
+        "cqw;margin-top:" + (0.9 * sc) + 'cqw">' + esc(slot.artist || "Artist") + "</span>";
+    el.appendChild(text);
+
+    el.addEventListener("click", function () { openEditor(slot.slot); });
+    grid.appendChild(el);
+  });
+
+  document.getElementById("sel-cols").value = String(state.cols);
+  document.getElementById("sel-rows").value = String(state.rows);
+  document.getElementById("sel-sort").value = state.sortMode;
+  var filled = Object.keys(state.slots).length;
+  document.getElementById("slot-count").textContent =
+    "（計" + (state.cols * state.rows) + "枠・入力済み" + filled + "曲）";
+}
+
+function startTitleEdit() {
+  editingTitle = true;
+  var h1 = document.getElementById("poster-title");
+  var err = document.getElementById("title-error");
+  err.hidden = true; err.textContent = "";
+  h1.innerHTML = "";
+  var input = document.createElement("input");
+  input.type = "text";
+  input.value = state.title;
+  input.setAttribute("aria-label", "タイトル");
+  input.maxLength = 120;
+  h1.appendChild(input);
+  input.focus();
+  input.select();
+
+  var done = false;
+  function commit() {
+    if (done) return;
+    var t = input.value.trim();
+    if (!t) {
+      err.textContent = "タイトルを入力してください。";
+      err.hidden = false;
+      input.focus();
+      return;
+    }
+    done = true;
+    editingTitle = false;
+    if (t !== state.title) {
+      state.title = t;
+      saveState();
+    }
+    render();
+  }
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); commit(); }
+    if (e.key === "Escape") {
+      done = true; editingTitle = false;
+      err.hidden = true; err.textContent = "";
+      render();
+    }
+  });
+}
+</script>
+<script>
+"use strict";
+/* ---- Metadata fetching (browser-side, CORS-available public routes) ----
+   Spotify oEmbed returns the track title and jacket only; it carries no
+   artist or release date, so those stay blank for hand entry rather than
+   being guessed. YouTube oEmbed returns the video title, channel name and
+   thumbnail; no release date (an upload date is never used as one). */
+
+function parseUserUrl(raw) {
+  var trimmed = String(raw || "").trim();
+  try { return new URL(trimmed); } catch (e) { /* fall through */ }
+  try { return new URL("https://" + trimmed); } catch (e2) {
+    throw new Error("リンクの形式が正しくありません。URLをそのまま貼り付けてください。");
+  }
+}
+
+function fetchJson(url) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : {})
+    .then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .catch(function (e) {
+      if (timer) clearTimeout(timer);
+      throw e;
+    });
+}
+
+function spotifyCanonical(url) {
+  var m = url.pathname.match(/\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/);
+  if (!m) return null;
+  return { type: m[1], id: m[2], url: "https://open.spotify.com/" + m[1] + "/" + m[2] };
+}
+
+function youtubeId(url) {
+  var host = url.hostname.toLowerCase();
+  if (host === "youtu.be" || host === "www.youtu.be") {
+    var id = url.pathname.split("/").filter(Boolean)[0];
+    return id && /^[A-Za-z0-9_-]{6,}$/.test(id) ? id : null;
+  }
+  var v = url.searchParams.get("v");
+  if (v && /^[A-Za-z0-9_-]{6,}$/.test(v)) return v;
+  var m = url.pathname.match(/\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : null;
+}
+
+/* Resolves {title, artist, releaseDate, imageUrl, missing:[labels]} or
+   rejects with an Error whose message is shown to the user. */
+function fetchTrackMeta(rawUrl) {
+  var url;
+  try { url = parseUserUrl(rawUrl); } catch (e) { return Promise.reject(e); }
+  var host = url.hostname.toLowerCase();
+
+  if (host === "spotify.link" || host === "spotify.app.link" || /\.spotify\.link$/.test(host)) {
+    return Promise.reject(new Error(
+      "短縮リンクはブラウザ側では展開できません。Spotifyで曲を開き、open.spotify.com の共有リンクを貼り付けてください。"));
+  }
+
+  if (host === "open.spotify.com" || host === "play.spotify.com") {
+    var sp = spotifyCanonical(url);
+    if (!sp) {
+      return Promise.reject(new Error("Spotifyの曲リンクとして読み取れませんでした。曲の共有リンクを貼り付けてください。"));
+    }
+    if (sp.type !== "track" && sp.type !== "album") {
+      return Promise.reject(new Error("プレイリスト等のリンクには対応していません。曲（またはアルバム）のリンクを貼り付けてください。"));
+    }
+    return fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url))
+      .then(function (data) {
+        if (!data || !data.title) throw new Error("Spotifyから曲情報を読み取れませんでした。");
+        return {
+          title: data.title, artist: "", releaseDate: "",
+          imageUrl: data.thumbnail_url || "",
+          missing: ["アーティスト名", "リリース日"]
+        };
+      })
+      .catch(function (e) {
+        if (e && /読み取れません/.test(e.message)) throw e;
+        throw new Error("Spotifyから情報を取得できませんでした。リンクが正しいか、通信環境を確認してください。");
+      });
+  }
+
+  if (host === "music.youtube.com" || host === "youtube.com" || host === "www.youtube.com" ||
+      host === "m.youtube.com" || host === "youtu.be" || host === "www.youtu.be") {
+    var vid = youtubeId(url);
+    if (!vid) {
+      return Promise.reject(new Error("YouTube Musicの曲リンクとして読み取れませんでした。曲の共有リンクを貼り付けてください。"));
+    }
+    var watch = "https://www.youtube.com/watch?v=" + vid;
+    return fetchJson("https://www.youtube.com/oembed?url=" + encodeURIComponent(watch) + "&format=json")
+      .then(function (data) {
+        if (!data || !data.title) throw new Error("YouTube Musicから曲情報を読み取れませんでした。");
+        return {
+          title: data.title, artist: data.author_name || "", releaseDate: "",
+          imageUrl: data.thumbnail_url || "",
+          missing: ["リリース日"]
+        };
+      })
+      .catch(function (e) {
+        if (e && /読み取れません/.test(e.message)) throw e;
+        throw new Error("YouTube Musicから情報を取得できませんでした。リンクが正しいか、公開されている曲か確認してください。");
+      });
+  }
+
+  return Promise.reject(new Error("SpotifyまたはYouTube Musicのリンクを貼り付けてください。"));
+}
+
+/* Fill in missing jacket URLs (initial data, or slots saved without one)
+   from Spotify oEmbed, a few at a time. Failures leave the grey square
+   and are retried on the next load; nothing is guessed. */
+function fetchMissingCovers() {
+  var queue = Object.keys(state.slots).filter(function (k) {
+    var s = state.slots[k];
+    return s && !s.imageUrl && s.sourceUrl;
+  });
+  if (!queue.length) return;
+  var changed = false;
+  function worker() {
+    var k = queue.shift();
+    if (k === undefined) {
+      if (changed) { saveState(); render(); }
+      return;
+    }
+    var s = state.slots[k];
+    if (!s || s.imageUrl) { worker(); return; }
+    var url;
+    try { url = parseUserUrl(s.sourceUrl); } catch (e) { worker(); return; }
+    var host = url.hostname.toLowerCase();
+    var req = null;
+    if (host === "open.spotify.com" || host === "play.spotify.com") {
+      var sp = spotifyCanonical(url);
+      if (sp) req = fetchJson("https://open.spotify.com/oembed?url=" + encodeURIComponent(sp.url));
+    } else if (/youtube\.com$/.test(host) || /youtu\.be$/.test(host)) {
+      var vid = youtubeId(url);
+      if (vid) req = fetchJson("https://www.youtube.com/oembed?url=" +
+        encodeURIComponent("https://www.youtube.com/watch?v=" + vid) + "&format=json");
+    }
+    if (!req) { worker(); return; }
+    req.then(function (data) {
+      if (data && data.thumbnail_url && state.slots[k] && !state.slots[k].imageUrl) {
+        state.slots[k].imageUrl = data.thumbnail_url;
+        changed = true;
+        render();
+      }
+    }).catch(function () { /* keep grey; retry next load */ })
+      .then(worker);
+  }
+  for (var i = 0; i < 6; i++) worker();
+}
+
+/* ---- Slot editor modal ---- */
+function closeModal() {
+  document.getElementById("modal-root").innerHTML = "";
+}
+
+function openSheet(label, build) {
+  var root = document.getElementById("modal-root");
+  root.innerHTML = "";
+  var overlay = document.createElement("div");
+  overlay.className = "overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", label);
+  var sheet = document.createElement("div");
+  sheet.className = "sheet";
+  overlay.appendChild(sheet);
+  overlay.addEventListener("click", function (e) { if (e.target === overlay) closeModal(); });
+  root.appendChild(overlay);
+  build(sheet);
+  return sheet;
+}
+
+function sheetHead(sheet, heading) {
+  var head = document.createElement("div");
+  head.className = "sheet-head";
+  var h = document.createElement("h2");
+  h.textContent = heading;
+  var close = document.createElement("button");
+  close.type = "button";
+  close.className = "close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "閉じる");
+  close.addEventListener("click", closeModal);
+  head.appendChild(h);
+  head.appendChild(close);
+  sheet.appendChild(head);
+}
+
+function openEditor(slotIndex) {
+  var existing = state.slots[String(slotIndex)] || null;
+  openSheet((slotIndex + 1) + "枠目の編集", function (sheet) {
+    sheetHead(sheet, (slotIndex + 1) + "枠目");
+    sheet.innerHTML +=
+      '<form id="ed-form">' +
+        '<div class="field"><label for="ed-url">Spotify／YouTube Musicのリンク</label>' +
+        '<input id="ed-url" type="url" inputmode="url" autocomplete="off" ' +
+          'placeholder="https://open.spotify.com/track/…"></div>' +
+        '<button type="submit" class="btn primary" id="ed-fetch">取得して入力</button>' +
+      "</form>" +
+      '<div id="ed-msg"></div>' +
+      '<div class="manual"><p>手で修正（自動入力の上書き）</p>' +
+        '<div class="field"><label for="ed-release">リリース日</label>' +
+        '<input id="ed-release" type="text" placeholder="2026.01.01"></div>' +
+        '<div class="field"><label for="ed-title">楽曲タイトル</label>' +
+        '<input id="ed-title" type="text" placeholder="Title"></div>' +
+        '<div class="field"><label for="ed-artist">アーティスト名</label>' +
+        '<input id="ed-artist" type="text" placeholder="Artist"></div>' +
+        '<button type="button" class="btn" id="ed-save">保存</button>' +
+        (existing ? '<button type="button" class="btn danger" id="ed-clear">この枠を空に戻す</button>' : "") +
+      "</div>";
+
+    var urlInput = sheet.querySelector("#ed-url");
+    var releaseInput = sheet.querySelector("#ed-release");
+    var titleInput = sheet.querySelector("#ed-title");
+    var artistInput = sheet.querySelector("#ed-artist");
+    var fetchBtn = sheet.querySelector("#ed-fetch");
+    var msg = sheet.querySelector("#ed-msg");
+
+    if (existing) {
+      urlInput.value = existing.sourceUrl || "";
+      releaseInput.value = existing.releaseDate || "";
+      titleInput.value = existing.title || "";
+      artistInput.value = existing.artist || "";
+    }
+    urlInput.focus();
+
+    function showMsg(kind, text) {
+      msg.innerHTML = text ? '<p class="notice ' + kind + '" role="' +
+        (kind === "error" ? "alert" : "status") + '">' + esc(text) + "</p>" : "";
+    }
+
+    sheet.querySelector("#ed-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var raw = urlInput.value.trim();
+      if (!raw) {
+        showMsg("error", "SpotifyまたはYouTube Musicのリンクを貼り付けてください。");
+        return;
+      }
+      showMsg("", "");
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = "取得中…";
+      fetchTrackMeta(raw).then(function (meta) {
+        state.slots[String(slotIndex)] = {
+          title: meta.title, artist: meta.artist, releaseDate: meta.releaseDate,
+          sourceUrl: raw, imageUrl: meta.imageUrl
+        };
+        saveState();
+        render();
+        titleInput.value = meta.title;
+        artistInput.value = meta.artist;
+        releaseInput.value = meta.releaseDate;
+        if (meta.missing.length) {
+          showMsg("info", "入力しました。" + meta.missing.join("・") +
+            "はリンク先の公開情報（oEmbed）から取得できなかったため空欄です。必要なら下の欄に手入力して「保存」を押してください。");
+        } else {
+          closeModal();
+        }
+      }).catch(function (err) {
+        /* Failure: keep whatever the slot already had. */
+        showMsg("error", err && err.message ? err.message : "取得できませんでした。");
+      }).then(function () {
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = "取得して入力";
+      });
+    });
+
+    sheet.querySelector("#ed-save").addEventListener("click", function () {
+      var cur = state.slots[String(slotIndex)] || {};
+      state.slots[String(slotIndex)] = {
+        title: titleInput.value.trim(),
+        artist: artistInput.value.trim(),
+        releaseDate: releaseInput.value.trim(),
+        sourceUrl: cur.sourceUrl || urlInput.value.trim(),
+        imageUrl: cur.imageUrl || ""
+      };
+      saveState();
+      render();
+      closeModal();
+      fetchMissingCovers();
+    });
+
+    var clearBtn = sheet.querySelector("#ed-clear");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        delete state.slots[String(slotIndex)];
+        saveState();
+        render();
+        closeModal();
+      });
+    }
+  });
+}
+</script>
+<script>
+"use strict";
+/* ---- File output (PNG / linked HTML / this page itself) ---- */
+
+function fileSlug() {
+  var slug = state.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 80);
+  return slug || "my-best-k-pops-of-2026";
+}
+
+/* iOS WebViews ignore a[download] blob links, so generated files are shown
+   in a sheet: long-press / share-sheet save, plus a plain download link. */
+function showFileSheet(opts) {
+  var url = URL.createObjectURL(opts.blob);
+  openSheet(opts.heading, function (sheet) {
+    sheetHead(sheet, opts.heading);
+    var note = document.createElement("p");
+    note.className = "note";
+    note.textContent = opts.note;
+    sheet.appendChild(note);
+    if (opts.previewImage) {
+      var img = document.createElement("img");
+      img.className = "preview-img";
+      img.src = url;
+      img.alt = "作成したポスター画像";
+      sheet.appendChild(img);
+    }
+    var msg = document.createElement("div");
+    sheet.appendChild(msg);
+
+    var shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "btn primary";
+    shareBtn.textContent = "共有・保存";
+    shareBtn.addEventListener("click", function () {
+      var file;
+      try { file = new File([opts.blob], opts.filename, { type: opts.blob.type }); }
+      catch (e) { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(function (e) {
+          if (e && e.name === "AbortError") return;
+          msg.innerHTML = '<p class="notice error" role="alert">共有できませんでした。' +
+            (opts.previewImage ? "画像を長押しして保存してください。" : "下のダウンロードをお試しください。") + "</p>";
+        });
+      } else {
+        msg.innerHTML = '<p class="notice error" role="alert">この環境では共有シートを使えません。' +
+          (opts.previewImage ? "画像を長押しして保存してください。" : "下のダウンロードをお試しください。") + "</p>";
+      }
+    });
+    sheet.appendChild(shareBtn);
+
+    var dl = document.createElement("a");
+    dl.className = "btn";
+    dl.href = url;
+    dl.download = opts.filename;
+    dl.textContent = "ダウンロード（" + opts.filename + "）";
+    sheet.appendChild(dl);
+  });
+}
+
+/* Poster-only HTML: same layout, jacket photos link to the source track
+   (new tab), no editing UI. Opens as-is / can be placed on GitHub Pages. */
+function buildLinkedHtml() {
+  var sc = scale();
+  var titleSize = (3.4 * sc * 28) / Math.max(state.title.length, 28);
+  var cells = displaySlots().map(function (slot) {
+    var jacketInner = slot.imageUrl
+      ? '<img src="' + esc(slot.imageUrl) + '" alt="' +
+        esc(slot.title ? slot.title + " のジャケット" : "ジャケット写真") + '">'
+      : "";
+    var jacket = slot.sourceUrl
+      ? '<a class="jacket" href="' + esc(slot.sourceUrl) + '" target="_blank" rel="noopener noreferrer"' +
+        ' aria-label="' + esc((slot.title || "曲") + " を開く") + '">' + jacketInner + "</a>"
+      : '<span class="jacket">' + jacketInner + "</span>";
+    return '<div class="slot">' + jacket +
+      '<div class="text" style="padding-top:' + (0.4 * sc) + 'cqw">' +
+        '<span class="date' + (slot.releaseDate ? "" : " ph") + '" style="font-size:' + (1.55 * sc) + 'cqw">' +
+          esc(slot.releaseDate || "Released Date") + "</span>" +
+        '<span class="song' + (slot.title ? "" : " ph") + '" style="font-size:' + (3.05 * sc) +
+          "cqw;margin-top:" + (0.9 * sc) + 'cqw">' + esc(slot.title || "Title") + "</span>" +
+        '<span class="artist' + (slot.artist ? "" : " ph") + '" style="font-size:' + (1.55 * sc) +
+          "cqw;margin-top:" + (0.9 * sc) + 'cqw">' + esc(slot.artist || "Artist") + "</span>" +
+      "</div></div>";
+  }).join("\n      ");
+
+  return "<!doctype html>\n" +
+'<html lang="ja">\n<head>\n<meta charset="utf-8">\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+'<meta name="color-scheme" content="light">\n' +
+"<title>" + esc(state.title) + "</title>\n<style>\n" +
+"  * { box-sizing: border-box; }\n" +
+"  body { margin: 0; background: #ffffff; color: #111111;\n" +
+'    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif; }\n' +
+"  .poster { max-width: 1080px; margin: 0 auto; background: #ffffff; container-type: inline-size; }\n" +
+"  h1 { margin: 0; font-weight: 400; line-height: 1.25; letter-spacing: .01em; overflow-wrap: break-word;\n" +
+"    padding: " + (4.5 * sc) + "cqw 5.5cqw 0; font-size: " + titleSize + "cqw; }\n" +
+"  .rule { margin: " + (2.2 * sc) + "cqw 5.5cqw 0; height: " + (0.14 * sc) + "cqw; background: #111111; }\n" +
+"  .grid { display: grid; grid-template-columns: repeat(" + state.cols + ", minmax(0, 1fr));\n" +
+"    column-gap: " + (3 * sc) + "cqw; row-gap: " + (4 * sc) + "cqw;\n" +
+"    padding: 4cqw 6cqw 6cqw; }\n" +
+"  .slot { display: flex; align-items: flex-start; gap: 8%; min-width: 0; }\n" +
+"  .jacket { display: block; flex: none; width: 35.3%; aspect-ratio: 1 / 1; overflow: hidden; background: " + GREY + "; }\n" +
+"  .jacket img { display: block; width: 100%; height: 100%; object-fit: cover; }\n" +
+"  .text { flex: 1; min-width: 0; }\n" +
+"  .date, .song, .artist { display: block; overflow-wrap: break-word; }\n" +
+"  .date { line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n" +
+"  .song { line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n" +
+"  .artist { line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }\n" +
+"  .ph { color: #a3a3a3; }\n" +
+"</style>\n</head>\n<body>\n" +
+'  <main class="poster">\n' +
+"    <h1>" + esc(state.title) + "</h1>\n" +
+'    <div class="rule"></div>\n' +
+'    <div class="grid">\n      ' + cells + "\n    </div>\n  </main>\n</body>\n</html>\n";
+}
+
+/* This page itself as a single file: place it as index.html on GitHub
+   Pages and it runs as-is (initial 36 songs included; edits are kept in
+   that browser's localStorage). */
+function buildAppHtml() {
+  var clone = document.documentElement.cloneNode(true);
+  var modal = clone.querySelector("#modal-root");
+  if (modal) modal.innerHTML = "";
+  var grid = clone.querySelector("#grid");
+  if (grid) grid.innerHTML = "";
+  var h1 = clone.querySelector("#poster-title");
+  if (h1) { h1.innerHTML = ""; h1.removeAttribute("style"); }
+  var rule = clone.querySelector("#poster-rule");
+  if (rule) rule.removeAttribute("style");
+  var status = clone.querySelector("#status");
+  if (status) status.textContent = "";
+  var titleError = clone.querySelector("#title-error");
+  if (titleError) { titleError.textContent = ""; titleError.setAttribute("hidden", ""); }
+  var count = clone.querySelector("#slot-count");
+  if (count) count.textContent = "";
+  return "<!doctype html>\n" + clone.outerHTML + "\n";
+}
+
+/* ---- PNG export: redraws the poster on canvas at 2160px wide ---- */
+function loadImageForCanvas(url) {
+  return fetch(url).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.blob();
+  }).then(function (blob) {
+    return new Promise(function (resolve, reject) {
+      var objectUrl = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(objectUrl); reject(new Error("image load failed")); };
+      img.src = objectUrl;
+    });
+  });
+}
+
+function drawCover(ctx, img, x, y, w, h) {
+  var s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  var sw = w / s, sh = h / s;
+  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+}
+
+function ellipsize(ctx, text, maxWidth) {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  var t = text;
+  while (t.length > 1 && ctx.measureText(t + "…").width > maxWidth) t = t.slice(0, -1);
+  return t + "…";
+}
+
+function wrapText(ctx, text, maxWidth, maxLines) {
+  var lines = [], rest = text;
+  while (rest.length > 0 && lines.length < maxLines) {
+    if (ctx.measureText(rest).width <= maxWidth) { lines.push(rest); rest = ""; break; }
+    var fit = 1;
+    while (fit < rest.length && ctx.measureText(rest.slice(0, fit + 1)).width <= maxWidth) fit++;
+    var spaceAt = rest.lastIndexOf(" ", fit);
+    var breakAt = spaceAt > fit * 0.5 ? spaceAt : fit;
+    if (lines.length === maxLines - 1) {
+      lines.push(ellipsize(ctx, rest, maxWidth));
+      rest = "";
+    } else {
+      lines.push(rest.slice(0, breakAt).replace(/\s+$/, ""));
+      rest = rest.slice(breakAt).replace(/^\s+/, "");
+    }
+  }
+  return lines.length ? lines : [text];
+}
+
+function generatePosterPng() {
+  var slots = displaySlots();
+  var cols = state.cols, rows = state.rows, title = state.title;
+  var W = 2160, u = W / 100, sc = 2 / cols, jacketPct = 0.353;
+  var colGap = 3 * sc * u;
+  var colWidth = (W - 12 * u - colGap * (cols - 1)) / cols;
+  var jacket = colWidth * jacketPct;
+  var rowGap = 4 * sc * u;
+  var lineY = (4.5 + 3.4 * 1.25 + 2.2) * sc * u;
+  var gridTop = lineY + 4 * u; /* poster width x 0.04 */
+  var H = Math.round(gridTop + rows * jacket + (rows - 1) * rowGap + 6 * u);
+  var canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  if (!ctx) return Promise.reject(new Error("no 2d context"));
+  var fontFamily = '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif';
+
+  var imagePromises = slots.map(function (s) {
+    return s.imageUrl
+      ? loadImageForCanvas(s.imageUrl).catch(function () { return null; })
+      : Promise.resolve(null);
+  });
+
+  return Promise.all(imagePromises).then(function (images) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#111111";
+    ctx.textBaseline = "alphabetic";
+
+    var titleSize = 3.4 * sc * u;
+    ctx.font = "400 " + titleSize + "px " + fontFamily;
+    var maxTitleWidth = W - 11 * u;
+    var measured = ctx.measureText(title).width;
+    if (measured > maxTitleWidth) {
+      titleSize = titleSize * (maxTitleWidth / measured);
+      ctx.font = "400 " + titleSize + "px " + fontFamily;
+    }
+    ctx.fillText(title, 5.5 * u, (4.5 + 3.4 * 0.92) * sc * u);
+    ctx.fillRect(5.5 * u, lineY, W - 11 * u, Math.max(1, 0.14 * sc * u));
+
+    var gridLeft = 6 * u;
+    var textGap = colWidth * 0.08;
+    var textWidth = colWidth - jacket - textGap;
+
+    slots.forEach(function (slot, i) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var x = gridLeft + col * (colWidth + colGap);
+      var y = gridTop + row * (jacket + rowGap);
+
+      ctx.fillStyle = GREY;
+      ctx.fillRect(x, y, jacket, jacket);
+      if (images[i]) drawCover(ctx, images[i], x, y, jacket, jacket);
+
+      var tx = x + jacket + textGap;
+      var ty = y + 0.4 * sc * u;
+      ctx.font = "400 " + (1.55 * sc * u) + "px " + fontFamily;
+      ctx.fillStyle = slot.releaseDate ? "#111111" : "#a3a3a3";
+      ty += 1.55 * sc * u;
+      ctx.fillText(ellipsize(ctx, slot.releaseDate || "Released Date", textWidth), tx, ty);
+
+      ctx.font = "400 " + (3.05 * sc * u) + "px " + fontFamily;
+      ctx.fillStyle = slot.title ? "#111111" : "#a3a3a3";
+      var titleLines = wrapText(ctx, slot.title || "Title", textWidth, 2);
+      titleLines.forEach(function (line, li) {
+        ctx.fillText(line, tx, ty + 0.9 * sc * u + 3.05 * sc * u + li * 3.05 * sc * u * 1.25);
+      });
+      ty = ty + 0.9 * sc * u + 3.05 * sc * u + (titleLines.length - 1) * 3.05 * sc * u * 1.25;
+
+      ctx.font = "400 " + (1.55 * sc * u) + "px " + fontFamily;
+      ctx.fillStyle = slot.artist ? "#111111" : "#a3a3a3";
+      wrapText(ctx, slot.artist || "Artist", textWidth, 2).forEach(function (line, li) {
+        ctx.fillText(line, tx, ty + 0.9 * sc * u + 1.55 * sc * u + li * 1.55 * sc * u * 1.3);
+      });
+    });
+
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) resolve(blob); else reject(new Error("toBlob failed"));
+      }, "image/png");
+    });
+  });
+}
+
+/* ---- Init ---- */
+(function init() {
+  var selCols = document.getElementById("sel-cols");
+  var selRows = document.getElementById("sel-rows");
+  for (var c = 1; c <= MAX_COLS; c++) selCols.add(new Option(String(c), String(c)));
+  for (var r = 1; r <= MAX_ROWS; r++) selRows.add(new Option(String(r), String(r)));
+
+  selCols.addEventListener("change", function () {
+    state.cols = Number(selCols.value);
+    saveState(); render();
+  });
+  selRows.addEventListener("change", function () {
+    state.rows = Number(selRows.value);
+    saveState(); render();
+  });
+  document.getElementById("sel-sort").addEventListener("change", function (e) {
+    state.sortMode = e.target.value === "release" ? "release" : "custom";
+    saveState(); render();
+  });
+
+  var pngBtn = document.getElementById("btn-png");
+  pngBtn.addEventListener("click", function () {
+    pngBtn.disabled = true;
+    pngBtn.textContent = "作成中…";
+    generatePosterPng().then(function (blob) {
+      showFileSheet({
+        heading: "画像ができました",
+        note: "画像を長押しすると保存できます。「共有・保存」から写真への保存もできます。",
+        blob: blob, filename: fileSlug() + ".png", previewImage: true
+      });
+    }).catch(function () {
+      setStatus("画像を作成できませんでした。もう一度お試しください。");
+    }).then(function () {
+      pngBtn.disabled = false;
+      pngBtn.textContent = "画像をダウンロード";
+    });
+  });
+
+  document.getElementById("btn-linked-html").addEventListener("click", function () {
+    var blob = new Blob([buildLinkedHtml()], { type: "text/html;charset=utf-8" });
+    showFileSheet({
+      heading: "リンク付きHTMLができました",
+      note: "ジャケット写真をタップすると曲のリンクが新しいタブで開く、ポスターだけのHTMLです。そのままブラウザで開けますし、GitHub Pagesに置くこともできます。",
+      blob: blob, filename: fileSlug() + ".html", previewImage: false
+    });
+  });
+
+  document.getElementById("btn-app-html").addEventListener("click", function () {
+    var blob = new Blob([buildAppHtml()], { type: "text/html;charset=utf-8" });
+    showFileSheet({
+      heading: "GitHub Pages用HTMLができました",
+      note: "このページ自体のHTMLです。index.html という名前でGitHub Pagesに置くと、そのまま編集できるページとして動きます（初期の36曲入り、変更は開いたブラウザ内に保存されます）。",
+      blob: blob, filename: "index.html", previewImage: false
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeModal();
+  });
+
+  render();
+  /* Persist the initial data on first run so covers fetched below are kept. */
+  saveState();
+  fetchMissingCovers();
+})();
+</script>
+</body>
+</html>
