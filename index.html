@@ -142,7 +142,10 @@
 <main class="wrap">
   <div class="toolbar">
     <div class="toolbar-top">
-      <p class="lead">灰色の四角をタップして、Spotify／YouTube Musicのリンクを貼り付けてください。タイトルもタップで変更できます。Spotifyリンクでは、iTunes検索でアーティスト名・リリース日を補完します（タイトル完全一致の候補は自動入力され、複数ある場合は候補から選び直せます）。内容はこのブラウザ内に保存されます。</p>
+      <p class="lead">変更したい枠をタップして、Spotify／YouTube Musicの楽曲URLを貼り付けてください。
+       <br>Spotify URL入力時、iTunesで取得されたアーティスト名・リリース日が入力されます。
+       <br>（タイトル完全一致の候補は自動入力・複数ある場合は候補から選択・手動入力可）
+       <br>入力内容はブラウザ内に保存されます。</p>
       <div class="actions">
         <button type="button" class="btn primary" id="btn-png">画像をダウンロード</button>
         <button type="button" class="btn" id="btn-linked-html">リンク付きHTMLを出力</button>
@@ -507,7 +510,7 @@ function saveState() {
     setStatus("");
     return true;
   } catch (e) {
-    setStatus("このブラウザでは保存できませんでした（プライベートモード等）。変更はこの画面を開いている間だけ有効です。");
+    setStatus("このブラウザでは保存できませんでした（プライベートモード等）。変更はこの画面を開いている間のみ有効です。");
     return false;
   }
 }
@@ -610,8 +613,8 @@ function render() {
     el.type = "button";
     el.className = "slot";
     el.setAttribute("aria-label", slot.filled
-      ? (slot.slot + 1) + "枠目 " + (slot.title || "タイトル未入力") + " を編集"
-      : (slot.slot + 1) + "枠目に曲を追加");
+      ? "No. " + (slot.slot + 1) + (slot.title || "タイトル未入力") + " を編集"
+      : "No. " + (slot.slot + 1) + "に曲を追加");
 
     var jacket = document.createElement("span");
     jacket.className = "jacket";
@@ -1214,18 +1217,18 @@ function sheetHead(sheet, heading) {
 
 function openEditor(slotIndex) {
   var existing = state.slots[String(slotIndex)] || null;
-  openSheet((slotIndex + 1) + "枠目の編集", function (sheet) {
-    sheetHead(sheet, (slotIndex + 1) + "枠目");
+  openSheet("No. " + (slotIndex + 1) + "の編集", function (sheet) {
+    sheetHead(sheet, "No. " + (slotIndex + 1));
     sheet.innerHTML +=
       '<form id="ed-form">' +
-        '<div class="field"><label for="ed-url">Spotify／YouTube Musicのリンク</label>' +
+        '<div class="field"><label for="ed-url">Spotify/YouTube Music URL</label>' +
         '<input id="ed-url" type="url" inputmode="url" autocomplete="off" ' +
           'placeholder="https://open.spotify.com/track/…"></div>' +
         '<button type="submit" class="btn primary" id="ed-fetch">取得して入力</button>' +
       "</form>" +
       '<div id="ed-msg"></div>' +
       '<div id="ed-candidates"></div>' +
-      '<div class="manual"><p>手で修正（自動入力の上書き）</p>' +
+      '<div class="manual"><p>手動入力</p>' +
         '<div class="field"><label for="ed-release">リリース日</label>' +
         '<input id="ed-release" type="text" placeholder="2026.01.01"></div>' +
         '<div class="field"><label for="ed-title">楽曲タイトル</label>' +
@@ -1234,7 +1237,7 @@ function openEditor(slotIndex) {
         '<input id="ed-artist" type="text" placeholder="Artist"></div>' +
         '<button type="button" class="btn" id="ed-itunes">タイトルでiTunes検索（アーティスト名・リリース日を補完）</button>' +
         '<button type="button" class="btn" id="ed-save">保存</button>' +
-        (existing ? '<button type="button" class="btn danger" id="ed-clear">この枠を空に戻す</button>' : "") +
+        (existing ? '<button type="button" class="btn danger" id="ed-clear">空欄に戻す</button>' : "") +
       "</div>";
 
     var urlInput = sheet.querySelector("#ed-url");
@@ -1374,7 +1377,7 @@ function openEditor(slotIndex) {
     sheet.querySelector("#ed-itunes").addEventListener("click", function () {
       var title = titleInput.value.trim();
       if (!title) {
-        showMsg("error", "iTunes検索にはタイトルが必要です。先にリンクから取得するか、楽曲タイトルを入力してください。");
+        showMsg("error", "iTunes検索にはタイトルが必要です。先にURLから取得するか、楽曲タイトルを入力してください。");
         titleInput.focus();
         return;
       }
@@ -1394,7 +1397,7 @@ function openEditor(slotIndex) {
       e.preventDefault();
       var raw = urlInput.value.trim();
       if (!raw) {
-        showMsg("error", "SpotifyまたはYouTube Musicのリンクを貼り付けてください。");
+        showMsg("error", "SpotifyまたはYouTube Music URLを貼り付けてください。");
         return;
       }
       showMsg("", "");
